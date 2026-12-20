@@ -16,8 +16,10 @@ export function defaultFunnelConfig():FunnelConfig{return{entryTitle:'',entryDes
 export function nextStepId(funnel:Funnel,step:FunnelStep,answer?:string):string|null{
  if(step.type==='choice'){
   const choice=step.options.find(option=>option.id===answer);
+  if(choice?.nextStepId==='__end__')return null;
   if(choice?.nextStepId)return choice.nextStepId;
  }
+ if(step.nextStepId==='__end__')return null;
  if(step.nextStepId)return step.nextStepId;
  const index=funnel.steps.findIndex(item=>item.id===step.id);
  return index>=0&&index+1<funnel.steps.length?funnel.steps[index+1].id:null;
