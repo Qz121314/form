@@ -62,7 +62,6 @@
 .service-option-head>div,.funnel-step-head>.field-actions{margin-left:auto;display:flex;flex-wrap:wrap;gap:4px}
 .service-option-head .text-button,.funnel-step-head .text-button{min-height:36px;padding:7px 9px}
 .option-route{margin:0;color:#688068;font-size:12px}
-.service-publish-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:3px}
 .service-state{display:inline-flex;align-items:center;min-height:27px;padding:4px 9px;border-radius:999px;font-size:10px;font-weight:750;white-space:nowrap}
 .service-state.published{background:#e9f1e8;color:#426345}
 .service-state.draft{background:#f6eee1;color:#8c6230}
@@ -75,8 +74,6 @@
 .funnel-journey b{width:26px;height:26px;display:grid;place-items:center;border-radius:8px;background:#e9eee3;color:#526d52;font-size:9px}
 .funnel-journey small{grid-column:2;color:#798476;font-size:10px;font-weight:500;overflow-wrap:anywhere}
 .funnel-journey>i{color:#9aa394;font-style:normal}
-.funnel-enabled{display:flex;align-items:center;gap:8px;margin:0 2px 11px;white-space:nowrap}
-.funnel-enabled input{width:19px;height:19px;accent-color:#49664e}
 .funnel-settings{margin-top:20px}
 .funnel-step-card{gap:14px;margin-top:12px}
 .step-options{display:grid;gap:12px;margin-top:4px;padding-top:16px;border-top:1px solid #e7e2d8}
@@ -86,11 +83,6 @@
 .add-step-control{display:flex;align-items:center;gap:8px}
 .add-step-control select{min-height:42px;width:auto}
 .add-step-control .add-field{min-height:42px;white-space:nowrap}
-.funnel-terminal-note{margin:18px 0 0;padding:12px 14px;border-radius:9px;background:#f4f3ec;color:#667366;font-size:12px;line-height:1.5}
-.conversion-editor{padding:18px;border:1px solid #dfe5d8;border-radius:14px;background:#f8f9f3}
-.conversion-editor .designer-section-title>div{display:flex;align-items:center;gap:12px}
-.conversion-editor .designer-section-title .designer-index{width:32px;height:32px;flex-basis:32px}
-.conversion-editor .designer-section-title p{margin:5px 0 0;color:#748071;font-size:12px;line-height:1.5}
 .service-badge{margin-right:6px}
 
 @media(max-width:600px){
@@ -130,7 +122,6 @@
  .funnel-journey{grid-template-columns:1fr;gap:7px;padding:12px}
  .funnel-journey>span{grid-template-columns:26px 1fr}
  .funnel-journey>i{padding-left:8px;line-height:10px;transform:rotate(90deg);transform-origin:left center}
- .service-publish-row{align-items:flex-start;flex-direction:column}
  .funnel-enabled{margin:0 2px}
  .add-step-control{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto}
  .add-step-control select{min-width:0;width:100%}

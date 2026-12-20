@@ -2,14 +2,14 @@ export type StepType = 'choice'|'text'|'tel'|'email'|'zip'|'textarea'|'date'|'ti
 export type FunnelTerminal = 'lead'|'link';
 export type FunnelOption = {id:string;label:string;imageUrl:string;nextStepId:string};
 export type FunnelStep = {id:string;type:StepType;title:string;description:string;imageUrl:string;required:boolean;nextStepId:string;options:FunnelOption[]};
-export type Funnel = {id:string;name:string;enabled:boolean;terminal:FunnelTerminal;url:string;conversionTitle?:string;conversionDescription?:string;conversionImage?:string;buttonLabel?:string;steps:FunnelStep[]};
-export type EntryOption = {id:string;label:string;imageUrl:string;funnelId:string};
+export type Funnel = {id:string;name:string;steps:FunnelStep[];enabled?:boolean;terminal?:FunnelTerminal;url?:string;conversionTitle?:string;conversionDescription?:string;conversionImage?:string;buttonLabel?:string};
+export type EntryOption = {id:string;label:string;imageUrl:string;funnelId:string;visible:boolean;terminal:FunnelTerminal;url:string;conversionTitle:string;conversionDescription:string;conversionImage:string;buttonLabel:string};
 export type FunnelConfig = {entryTitle:string;entryDescription:string;entryImage:string;entryOptions:EntryOption[];funnels:Funnel[]};
 
 export const stepTypeNames:Record<StepType,string>={choice:'选择题',text:'简短填空',tel:'电话号码',email:'电子邮箱',zip:'邮编',textarea:'详细填写',date:'日期',time:'时间',content:'介绍内容'};
 
 export function newStep(type:StepType='text'):FunnelStep{return{id:crypto.randomUUID(),type,title:'',description:'',imageUrl:'',required:type!=='content',nextStepId:'',options:type==='choice'?[{id:crypto.randomUUID(),label:'',imageUrl:'',nextStepId:''},{id:crypto.randomUUID(),label:'',imageUrl:'',nextStepId:''}]:[]};}
-export function newFunnel():Funnel{return{id:crypto.randomUUID(),name:'',enabled:false,terminal:'lead',url:'',conversionTitle:'',conversionDescription:'',conversionImage:'',buttonLabel:'Submit request',steps:[]};}
+export function newFunnel():Funnel{return{id:crypto.randomUUID(),name:'',steps:[]};}
 
 export function defaultFunnelConfig():FunnelConfig{return{entryTitle:'',entryDescription:'',entryImage:'',entryOptions:[],funnels:[]};}
 
