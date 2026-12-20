@@ -1,0 +1,10 @@
+UPDATE site_content SET brand='Massage appointments' WHERE brand='Service name — to be confirmed';
+UPDATE site_content SET headline='Request a massage appointment' WHERE headline='Tell us what you need';
+UPDATE site_content SET description='Tell us what you are looking for and when you would like to visit. We will follow up to discuss availability.' WHERE description='Product or service description to be confirmed.';
+UPDATE site_content SET cta_label='Request an appointment' WHERE cta_label='Get started';
+UPDATE site_content SET form_title='Appointment request' WHERE form_title='Request information';
+UPDATE site_content SET form_description='Share your contact details and preferred visit time. We will follow up to confirm availability.' WHERE form_description='Share your details below to get started.';
+UPDATE site_content SET submit_label='Send appointment request' WHERE submit_label='Submit request';
+UPDATE site_content SET success_title='Request received' WHERE success_title='Thank you.';
+UPDATE site_content SET success_message='We will be in touch to discuss a time.' WHERE success_message='Your request has been received.';
+UPDATE site_content SET form_fields='[{"id":"name","label":"Name","type":"text","required":true},{"id":"phone","label":"Phone number","type":"tel","required":true},{"id":"service","label":"Service you are interested in","type":"text","required":true},{"id":"preferred_date","label":"Preferred date","type":"date","required":false},{"id":"preferred_time","label":"Preferred time","type":"time","required":false}]' WHERE form_fields='[{"id":"name","label":"Name","type":"text","required":true},{"id":"phone","label":"Phone number","type":"tel","required":true},{"id":"zip","label":"ZIP code","type":"zip","required":true}]';

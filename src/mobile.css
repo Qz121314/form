@@ -1,4 +1,18 @@
 @media(max-width:600px){
+  :root{background:#f4f1e8;color:#26372e}
+  header{background:#faf9f4;border-color:#e8e4d9}
+  .brand{color:#314938}
+  .massage-eyebrow{display:inline-flex;align-items:center;gap:8px;margin:0;padding:8px 11px;border:1px solid #d9dfcf;border-radius:30px;background:#fbfaf6;color:#58715b;font-size:10px;font-weight:700;letter-spacing:.11em}
+  .massage-eyebrow span{color:#bf9068}
+  .intro h1{color:#263b2f;max-width:14ch}
+  .description{color:#68766a}
+  .landing .secondary{background:#e8ecdf;color:#3c5a43;border-radius:9px}
+  .form-card{border-color:#e8e2d5;background:#fffefa}
+  .form-step{display:inline-flex;margin:0 0 5px;padding:6px 9px;border-radius:5px;background:#f1f0e7;color:#708268;font-size:10px;font-weight:700;letter-spacing:.14em}
+  .form-card h2{color:#2c4133}
+  .form-card>p:not(.form-step){font-size:14px;line-height:1.55}
+  .form-card button[type=submit]{background:#49664e;border-radius:9px}
+  footer{border-color:#e8e4d9;color:#7d857a}
   header{height:60px;padding:0 18px;position:sticky;top:0;z-index:5;box-shadow:0 1px 8px #173b2810}
   .brand{font-size:15px;max-width:58%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   header .link{font-size:12px;padding:10px 0}
