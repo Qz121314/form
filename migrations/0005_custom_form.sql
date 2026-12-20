@@ -1,0 +1,11 @@
+ALTER TABLE site_content ADD COLUMN form_fields TEXT NOT NULL DEFAULT '[{"id":"name","label":"Name","type":"text","required":true},{"id":"phone","label":"Phone number","type":"tel","required":true},{"id":"zip","label":"ZIP code","type":"zip","required":true}]';
+ALTER TABLE site_content ADD COLUMN consent_required INTEGER NOT NULL DEFAULT 0 CHECK(consent_required IN (0,1));
+UPDATE site_content SET consent_required=CASE WHEN production_enabled=1 AND disclosure<>'' THEN 1 ELSE 0 END;
+ALTER TABLE leads ADD COLUMN data_json TEXT NOT NULL DEFAULT '{}';
+ALTER TABLE leads ADD COLUMN fields_json TEXT NOT NULL DEFAULT '[]';
+ALTER TABLE site_content ADD COLUMN cta_label TEXT NOT NULL DEFAULT 'Get started';
+ALTER TABLE site_content ADD COLUMN form_title TEXT NOT NULL DEFAULT 'Request information';
+ALTER TABLE site_content ADD COLUMN form_description TEXT NOT NULL DEFAULT 'Share your details below to get started.';
+ALTER TABLE site_content ADD COLUMN submit_label TEXT NOT NULL DEFAULT 'Submit request';
+ALTER TABLE site_content ADD COLUMN success_title TEXT NOT NULL DEFAULT 'Thank you.';
+ALTER TABLE site_content ADD COLUMN success_message TEXT NOT NULL DEFAULT 'Your request has been received.';
