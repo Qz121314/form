@@ -5,9 +5,9 @@ let r=await request('/login',{username:'admin',password:'wrong-password'});asser
 r=await request('/login',{username:'admin',password:'abc123'});assert.equal(r.status,200);const admin=r.cookie;
 for(const username of ['buyer1','buyer2','buyer3']) assert.equal((await request('/admin/buyers',{username,password:'abc123'},admin)).status,200);
 const content={brand:'Test',headline:'Test headline',description:'Test description',image:'',privacyUrl:'https://example.com/privacy',disclosure:'Test disclosure only',formEnabled:true,ctaLabel:'Get started',formTitle:'Request information',formDescription:'Share your details',submitLabel:'Submit',successTitle:'Thank you',successMessage:'Received'};
-assert.equal((await request('/admin/content',content,admin)).status,200);let config=(await request('/config')).data;assert.equal(config.fields.length,3);
+assert.equal((await request('/admin/content',content,admin)).status,200);let config=(await request('/config')).data;assert.equal(config.fields.length,5);assert.deepEqual(config.fields.map(f=>f.type),['text','tel','text','date','time']);
 assert.equal((await request('/admin/form',{fields:config.fields,consentRequired:true,formEnabled:true},admin)).status,200);config=(await request('/config')).data;
-const keys=Array.from({length:12},()=>crypto.randomUUID());const lead=(requestId)=>({requestId,answers:{name:'Test',phone:'212-555-1234',zip:'10001'},consent:true,version:config.version});
+const keys=Array.from({length:12},()=>crypto.randomUUID());const lead=(requestId)=>({requestId,answers:{name:'Test',phone:'212-555-1234',service:'Swedish massage',preferred_date:'2030-05-12',preferred_time:'14:30'},consent:true,version:config.version});
 assert.equal((await request('/leads',{...lead(crypto.randomUUID()),consent:false})).status,400);
 const submissions=await Promise.all(keys.map(k=>request('/leads',lead(k))));assert.ok(submissions.every(x=>x.status===200));assert.equal((await request('/leads',lead(keys[0]))).status,200);assert.equal((await request('/leads',{...lead(keys[0]),answers:{...lead(keys[0]).answers,name:'Changed'}})).status,409);
 r=await request('/admin',undefined,admin);assert.equal(r.data.leads.length,12);const buyers=r.data.buyers;assert.equal(r.data.lastBuyerId,buyers[2].id);assert.deepEqual(r.data.leads.slice().reverse().map(x=>x.buyer),Array.from({length:12},(_,i)=>buyers[i%3].username));
