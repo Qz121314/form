@@ -70,6 +70,11 @@
 .designer-save{position:sticky;bottom:0;z-index:3;margin:20px -2px -2px;padding:14px 2px 2px;background:linear-gradient(180deg,#fffefa00,#fffefa 24%)}
 .designer-save>button{width:100%;min-height:50px;border-radius:10px;background:#49664e}
 .funnel-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:14px;padding:16px;border-radius:12px;background:#f4f3ec}
+.funnel-journey{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:center;gap:9px;margin:16px 0;padding:14px;border:1px solid #e7e2d8;border-radius:12px;background:#fbfaf5}
+.funnel-journey>span{display:grid;grid-template-columns:26px 1fr;align-items:center;gap:7px;color:#405642;font-size:12px;font-weight:700}
+.funnel-journey b{width:26px;height:26px;display:grid;place-items:center;border-radius:8px;background:#e9eee3;color:#526d52;font-size:9px}
+.funnel-journey small{grid-column:2;color:#798476;font-size:10px;font-weight:500;overflow-wrap:anywhere}
+.funnel-journey>i{color:#9aa394;font-style:normal}
 .funnel-enabled{display:flex;align-items:center;gap:8px;margin:0 2px 11px;white-space:nowrap}
 .funnel-enabled input{width:19px;height:19px;accent-color:#49664e}
 .funnel-settings{margin-top:20px}
@@ -82,6 +87,10 @@
 .add-step-control select{min-height:42px;width:auto}
 .add-step-control .add-field{min-height:42px;white-space:nowrap}
 .funnel-terminal-note{margin:18px 0 0;padding:12px 14px;border-radius:9px;background:#f4f3ec;color:#667366;font-size:12px;line-height:1.5}
+.conversion-editor{padding:18px;border:1px solid #dfe5d8;border-radius:14px;background:#f8f9f3}
+.conversion-editor .designer-section-title>div{display:flex;align-items:center;gap:12px}
+.conversion-editor .designer-section-title .designer-index{width:32px;height:32px;flex-basis:32px}
+.conversion-editor .designer-section-title p{margin:5px 0 0;color:#748071;font-size:12px;line-height:1.5}
 .service-badge{margin-right:6px}
 
 @media(max-width:600px){
@@ -118,6 +127,10 @@
  .service-option-head>div,.funnel-step-head>.field-actions{width:100%;margin-left:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
  .service-option-head .text-button,.funnel-step-head .text-button{min-height:40px}
  .funnel-toolbar{grid-template-columns:1fr;align-items:start;padding:13px;gap:12px}
+ .funnel-journey{grid-template-columns:1fr;gap:7px;padding:12px}
+ .funnel-journey>span{grid-template-columns:26px 1fr}
+ .funnel-journey>i{padding-left:8px;line-height:10px;transform:rotate(90deg);transform-origin:left center}
+ .service-publish-row{align-items:flex-start;flex-direction:column}
  .funnel-enabled{margin:0 2px}
  .add-step-control{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto}
  .add-step-control select{min-width:0;width:100%}
