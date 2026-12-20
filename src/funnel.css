@@ -92,18 +92,18 @@
  #root:has(.workspace)>header{height:54px;padding:0 24px;border-bottom-color:#e2e6ec;background:#fff}
  #root:has(.workspace)>header .brand{color:#172033;font-size:15px}
  #root:has(.workspace)>header .link{padding:7px 10px;color:#475467;font-size:12px}
- .workspace{max-width:1480px;grid-template-columns:220px minmax(0,1fr);gap:18px;padding:14px 18px 22px;color:#29313d}
- .workspace-nav{top:16px;padding:4px 0;color:#29313d}
- .workspace-nav h2{margin:4px 0 16px;color:#172033;font-size:17px}
+ .workspace{width:100%;max-width:none;grid-template-columns:184px minmax(0,1fr);gap:14px;padding:8px 14px 16px;color:#29313d}
+ .workspace-nav{top:12px;padding:2px 0;color:#29313d}
+ .workspace-nav h2{margin:2px 0 10px;color:#172033;font-size:16px}
  .workspace-nav nav{gap:3px}
- .workspace-nav .nav-item{min-height:38px;gap:10px;padding:0 10px;border-radius:7px;color:#56616e;font-size:12px}
+ .workspace-nav .nav-item{min-height:34px;gap:8px;padding:0 9px;border-radius:7px;color:#56616e;font-size:11px}
  .workspace-nav .nav-item.active{background:#edf9f5;color:#087b60}
  .nav-number{font-size:10px;color:#8a94a6}
- .workspace-main{max-width:1280px}
- .workspace .portal-heading{min-height:36px;margin:0 0 9px;align-items:center}
- .workspace .portal-heading h1{margin:0;color:#172033;font-size:24px;letter-spacing:-.025em}
+ .workspace-main{max-width:none}
+ .workspace .portal-heading{min-height:32px;margin:0 0 6px;align-items:center}
+ .workspace .portal-heading h1{margin:0;color:#172033;font-size:21px;letter-spacing:-.025em}
  .workspace .portal-heading .secondary{min-height:34px;padding:8px 12px;border:1px solid #dfe5e3;border-radius:7px;background:#fff;color:#475467;font-size:12px}
- .workspace-panel{margin:0;padding:14px 16px;border:1px solid #e2e6ec;border-radius:10px;background:#fff;box-shadow:0 1px 2px #10182808}
+ .workspace-panel{margin:0;padding:10px 12px;border:1px solid #e2e6ec;border-radius:8px;background:#fff;box-shadow:0 1px 2px #10182808}
  .designer-heading{gap:10px;margin-bottom:9px}
  .designer-heading>div{gap:10px}
  .designer-index{width:30px;height:30px;flex-basis:30px;border-radius:7px;background:#edf9f5;color:#0d8f70;font-size:10px}
@@ -146,11 +146,11 @@
  .funnel-journey b{width:22px;height:22px;border-radius:6px;background:#edf9f5;color:#0d8f70;font-size:8px}
  .funnel-journey small{font-size:9px}
  .funnel-settings{margin-top:8px}
- .funnel-step-card{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:6px}
+ .funnel-step-card{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px 8px;margin-top:5px}
  .funnel-step-head,.funnel-step-card>.step-options,.funnel-step-card>.step-image-preview{grid-column:1/-1}
  .funnel-step-head>.field-number{background:#f1f3f5;color:#667085}
- .step-options{gap:6px;margin-top:0;padding-top:7px}
- .step-option-editor{grid-template-columns:24px repeat(3,minmax(0,1fr));gap:6px;padding:7px;border-radius:7px}
+ .step-options{grid-column:1/-1;gap:5px;margin-top:0;padding-top:6px}
+ .step-option-editor{grid-template-columns:22px repeat(3,minmax(0,1fr));gap:5px;padding:6px;border-radius:7px}
  .step-option-editor>span{grid-column:1;grid-row:1;align-self:end}
  .step-option-editor>.text-button{grid-column:1/-1}
  .step-option-editor .option-image-preview{height:56px}
@@ -158,7 +158,7 @@
  .designer-save{position:static;display:flex;justify-content:flex-end;margin:8px 0 0;padding:7px 0 0;border-top:1px solid #e5e9ef;background:transparent}
  .designer-save>button{width:auto;min-width:155px;min-height:36px;padding:8px 14px;border-radius:7px;background:#10a37f;font-size:12px}
 }
-@media(min-width:901px) and (max-width:1200px){.entry-home-settings{grid-template-columns:repeat(2,minmax(0,1fr))}.entry-home-settings>h3{grid-column:1/-1}.service-module-summary{grid-template-columns:24px repeat(2,minmax(0,1fr))}.service-module-details{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:901px) and (max-width:1200px){.entry-home-settings{grid-template-columns:repeat(2,minmax(0,1fr))}.entry-home-settings>h3{grid-column:1/-1}.service-module-summary{grid-template-columns:24px repeat(2,minmax(0,1fr))}.service-module-details{grid-template-columns:repeat(3,minmax(0,1fr))}.funnel-step-card{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 @media(max-width:600px){
  .survey-page{min-height:100svh}
