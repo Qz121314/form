@@ -89,3 +89,21 @@
   .workspace .lead .sms{justify-self:start;min-height:42px;display:flex;align-items:center}
   .workspace .notice{overflow-wrap:anywhere}
 }
+
+/* Admin workspace: remove duplicate headings and decorative English helper text. */
+.workspace-kicker,.workspace-nav-note,.workspace-nav-footer,.workspace .portal-heading .eyebrow,.workspace .portal-heading>div>p{display:none}
+.workspace .panel-kicker{display:none}
+.workspace-panel:has(.content-form) .panel-heading>div,.workspace-panel:has(.builder-form) .panel-heading>div{display:none}
+.workspace-panel:has(.lead-filters) .panel-heading>div>p{display:none}
+.workspace-panel{border-color:#e7e1d5;background:#fffefa;box-shadow:0 9px 28px #3d4e350b}
+.workspace .portal-heading h1{color:#2a3d30}
+.workspace .panel-heading h2{color:#2d4034}
+.workspace .count-pill{background:#eef0e5;color:#5d7055;font-weight:700}
+.workspace .field-card{background:#fcfbf7;border-color:#e8e3d7}
+.workspace .buyer-item{border-color:#e9e4d9}
+.workspace .rotation-hint{background:#f1f2e9}
+.workspace .text-button.danger{color:#a4453e}
+.workspace input[type=checkbox]{accent-color:#49664e}
+.workspace .content-panel .panel-heading{justify-content:flex-end;min-height:28px}
+.workspace .content-panel .preview-link{padding:5px 0}
+.workspace .form-builder-panel .panel-heading{justify-content:flex-end}
