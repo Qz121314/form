@@ -1,12 +1,12 @@
 # Lead collection
 
-React + TypeScript frontend served by a Cloudflare Worker, with D1 for accounts and leads. The public form is **disabled by default**. All brand, product, image, policy and consent wording are placeholders or empty and must be reviewed before release. Do not deploy with real data until the items below are resolved.
+React + TypeScript frontend served by a Cloudflare Worker, with D1 for accounts and leads. The public form is **disabled by default** and is controlled in the administrator portal. All brand, product, image, policy and consent wording are placeholders or empty and must be reviewed before release. Do not deploy with real data until the items below are resolved.
 
 ## Before launch
 
 - Confirm the product, business identity, copy and image in the admin portal. Supply a real privacy policy URL there. Images are supplied as HTTPS links; this version does not upload image files.
 - Have qualified counsel review the disclosure and the separate requirements for calls or texts for the actual business and destinations. The single unchecked checkbox records agreement to the configured disclosure; it does not independently model separate calling or texting permissions. Do not use it to represent permissions the reviewed wording does not obtain. If separate permissions are required, implement them before enabling the form.
-- Set `DISCLOSURE` to the approved exact text and `DISCLOSURE_VERSION` to a unique version in `wrangler.jsonc`; the server stores both and the consent timestamp with each submission. Set `FORM_ENABLED` to `true` only after review. Change the version whenever the wording changes.
+- In the administrator portal, enter the approved English disclosure and privacy policy URL, then enable the form only after review. The server stores the exact disclosure, a content-derived version and consent timestamp with each submission. The old FORM_ENABLED, DISCLOSURE and DISCLOSURE_VERSION Worker variables are no longer used.
 - Decide and document retention periods, access request handling, deletion procedures, account recovery and buyer credential delivery. There is no automated retention or deletion job in this version. Limit D1 and Cloudflare account access to authorized administrators and delete data using controlled D1 operations under the agreed policy; deletion is irreversible. Buyer password changes and account recovery require administrative operational intervention.
 - Review Cloudflare request logging, analytics, backups and access policies to ensure they do not retain personal information beyond the agreed policy. Form data and passwords are sent in request bodies, not ordinary HTTP URLs; the device SMS URI necessarily contains the destination number. Do not log request bodies or SMS URIs.
 - The IP-based limits are a basic abuse control, not a distributed bot defense. Configure Cloudflare WAF/rate limiting appropriate to production, and review accessible login controls and monitoring.
@@ -22,7 +22,7 @@ For local work, run `npx wrangler d1 migrations apply lead-collection --local`, 
 
 ## Verification and design
 
-Run `npm run build` and `npm test`. `tests/integration-local.mjs` is a local Worker integration smoke test that creates an admin and test accounts and expects a fresh local D1 database, with `FORM_ENABLED=true`, `DISCLOSURE=Test-disclosure`, `DISCLOSURE_VERSION=v1` and test-only `ADMIN_USERNAME` and `ADMIN_PASSWORD` variables. It submits concurrent test data; never run it against production.
+Run `npm run build` and `npm test`. `tests/integration-local.mjs` is a local Worker integration smoke test that creates an admin and test accounts and expects a fresh local D1 database, with test-only `ADMIN_USERNAME=admin` and `ADMIN_PASSWORD=abc123` variables. The test enables the form with test-only content through the admin API. It submits concurrent test data; never run it against production.
 
 A unique request ID prevents repeat inserts, including a retry after refresh in the same browser tab. New, separate submissions use a new ID. SQLite triggers update the lead and global round-robin cursor within each atomic write; D1 serializes writes. Pending leads are processed oldest first. Selection wraps by buyer ID and skips paused buyers. Lead details and all buyer access checks are enforced on the server. Session cookies are HttpOnly, Secure, SameSite=Strict, and expire after eight hours; state-changing requests require a same-origin Origin header.
 
