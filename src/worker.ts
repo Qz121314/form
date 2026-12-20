@@ -1,4 +1,4 @@
-interface Env { DB: D1Database; ASSETS: Fetcher; FORM_ENABLED: string; DISCLOSURE: string; DISCLOSURE_VERSION: string; ADMIN_SETUP_SECRET?: string }
+interface Env { DB: D1Database; ASSETS: Fetcher; FORM_ENABLED: string; DISCLOSURE: string; DISCLOSURE_VERSION: string; ADMIN_USERNAME?: string; ADMIN_PASSWORD?: string }
 type User = { id: number; username: string; role: string; active: number };
 const json = (data: unknown, status = 200, headers: Record<string,string> = {}) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers } });
 const enc = new TextEncoder();
@@ -14,7 +14,7 @@ export default { async fetch(req: Request, env: Env): Promise<Response> {
   if (req.method !== 'GET' && req.headers.get('Origin') !== url.origin) return json({error:'Invalid request origin.'},403);
   const ip = req.headers.get('CF-Connecting-IP') || 'unknown';
   if (url.pathname === '/api/config' && req.method === 'GET') return json({ enabled: env.FORM_ENABLED === 'true' && !!env.DISCLOSURE && !!env.DISCLOSURE_VERSION, disclosure: env.DISCLOSURE || '', version: env.DISCLOSURE_VERSION || '' });
-  if (req.method === 'POST' && (url.pathname === '/api/leads' || url.pathname === '/api/login' || url.pathname === '/api/setup')) {
+  if (req.method === 'POST' && (url.pathname === '/api/leads' || url.pathname === '/api/login')) {
    if (await limited(env.DB, `${url.pathname}:${await digest(ip)}`, url.pathname === '/api/leads' ? 20 : 10)) return json({error:'Too many attempts. Please try again later.'},429);
    if ((req.headers.get('content-length') && Number(req.headers.get('content-length')) > 8192)) return json({error:'Request too large.'},413);
    const body = await req.json() as Record<string,unknown>;
@@ -27,13 +27,16 @@ export default { async fetch(req: Request, env: Env): Promise<Response> {
     return json({ok:true});
    }
    const username = typeof body.username === 'string' ? body.username.trim() : ''; const password = typeof body.password === 'string' ? body.password : '';
-   if (url.pathname === '/api/setup') {
-    if (!env.ADMIN_SETUP_SECRET || body.secret !== env.ADMIN_SETUP_SECRET || !/^[\w.-]{3,64}$/.test(username) || password.length < 12 || password.length > 128) return json({error:'Setup unavailable or invalid.'},400);
-    const result = await env.DB.prepare("INSERT INTO users(username,password,role) SELECT ?,?,'admin' WHERE NOT EXISTS(SELECT 1 FROM users WHERE role='admin')").bind(username,await passwordHash(password)).run();
-    return result.meta.changes ? json({ok:true}) : json({error:'Setup unavailable.'},403);
+   let u: User | null = null;
+   if (env.ADMIN_USERNAME && env.ADMIN_PASSWORD && username === env.ADMIN_USERNAME) {
+    if (env.ADMIN_PASSWORD.length < 12 || env.ADMIN_PASSWORD.length > 128 || password.length > 128 || await digest(password) !== await digest(env.ADMIN_PASSWORD)) return json({error:'Invalid credentials.'},401);
+    await env.DB.prepare("INSERT INTO users(username,password,role) VALUES ('__system_administrator__','','admin') ON CONFLICT(username) DO NOTHING").run();
+    u = await env.DB.prepare("SELECT id,username,role,active FROM users WHERE username='__system_administrator__' AND role='admin'").first<User>();
+   } else {
+    const buyer = await env.DB.prepare("SELECT * FROM users WHERE username=? AND role='buyer'").bind(username).first<User & {password:string}>();
+    if (buyer && buyer.active && password.length <= 128 && await passwordHash(password,buyer.password.split(':')[0]) === buyer.password) u = buyer;
    }
-   const u = await env.DB.prepare('SELECT * FROM users WHERE username=?').bind(username).first<User & {password:string}>();
-   if (!u || !u.active || password.length > 128 || await passwordHash(password,u.password.split(':')[0]) !== u.password) return json({error:'Invalid credentials.'},401);
+   if (!u || !u.active) return json({error:'Invalid credentials.'},401);
    const token = hex(crypto.getRandomValues(new Uint8Array(32)).buffer); const age = 8*60*60; await env.DB.prepare('INSERT INTO sessions VALUES (?,?,?)').bind(await digest(token),u.id,Date.now()+age*1000).run();
    return json({role:u.role},200,{'Set-Cookie':cookie(token,age)}); 
   }
@@ -43,7 +46,7 @@ export default { async fetch(req: Request, env: Env): Promise<Response> {
   if (url.pathname === '/api/my-leads' && req.method === 'GET' && user.role === 'buyer') return json({leads:(await env.DB.prepare('SELECT id,name,phone,zip,submitted_at FROM leads WHERE buyer_id=? ORDER BY id DESC').bind(user.id).all()).results});
   if (user.role !== 'admin') return json({error:'Forbidden.'},403);
   if (url.pathname === '/api/admin' && req.method === 'GET') { const [buyers,leads] = await Promise.all([env.DB.prepare("SELECT id,username,active FROM users WHERE role='buyer' ORDER BY id").all(), env.DB.prepare('SELECT l.id,l.name,l.phone,l.zip,l.submitted_at,l.status,l.assigned_at,u.username AS buyer FROM leads l LEFT JOIN users u ON u.id=l.buyer_id ORDER BY l.id DESC').all()]); return json({buyers:buyers.results,leads:leads.results}); }
-  if (url.pathname === '/api/admin/buyers' && req.method === 'POST') { const b = await req.json() as {username?:string,password?:string}; const username=(b.username||'').trim(); if (!/^[\w.-]{3,64}$/.test(username) || typeof b.password !== 'string' || b.password.length < 12 || b.password.length > 128) return json({error:'Use a username of 3–64 characters and a password of 12–128 characters.'},400); try { await env.DB.prepare("INSERT INTO users(username,password,role) VALUES (?,?,'buyer')").bind(username,await passwordHash(b.password)).run(); } catch { return json({error:'Could not create account. The username may already exist.'},400); } return json({ok:true}); }
+  if (url.pathname === '/api/admin/buyers' && req.method === 'POST') { const b = await req.json() as {username?:string,password?:string}; const username=(b.username||'').trim(); if (username.toLowerCase() === '__system_administrator__' || username.toLowerCase() === (env.ADMIN_USERNAME || '').toLowerCase() || !/^[\w.-]{3,64}$/.test(username) || typeof b.password !== 'string' || b.password.length < 12 || b.password.length > 128) return json({error:'Use a username of 3–64 characters and a password of 12–128 characters.'},400); try { await env.DB.prepare("INSERT INTO users(username,password,role) VALUES (?,?,'buyer')").bind(username,await passwordHash(b.password)).run(); } catch { return json({error:'Could not create account. The username may already exist.'},400); } return json({ok:true}); }
   if (url.pathname === '/api/admin/buyer-status' && req.method === 'POST') { const b = await req.json() as {id?:number,active?:boolean}; if (!Number.isSafeInteger(b.id) || typeof b.active !== 'boolean') return json({error:'Invalid request.'},400); await env.DB.prepare("UPDATE users SET active=? WHERE id=? AND role='buyer'").bind(b.active?1:0,b.id).run(); return json({ok:true}); }
   if (url.pathname === '/api/admin/allocate' && req.method === 'POST') { let count=0; for(let i=0;i<100;i++) { const r=await env.DB.prepare("UPDATE leads SET status='allocating' WHERE id=(SELECT id FROM leads WHERE status='pending' ORDER BY id LIMIT 1) AND EXISTS(SELECT 1 FROM users WHERE role='buyer' AND active=1)").run(); if(!r.meta.changes) break; count++; } return json({count}); }
   return json({error:'Not found.'},404);
