@@ -5,6 +5,7 @@ let r=await request('/login',{username:'admin',password:'wrong-password'});asser
 r=await request('/login',{username:'admin',password:'abc123'});assert.equal(r.status,200);const admin=r.cookie;
 assert.equal((await request('/admin/buyers',{username:'shortpass',password:'12345'},admin)).status,400);
 for(const username of ['buyer1','buyer2','buyer3']) assert.equal((await request('/admin/buyers',{username,password:'abc123'},admin)).status,200);
+r=await request('/admin/buyers',{username:'BUYER1',password:'abc123'},admin);assert.equal(r.status,409);assert.equal(r.data.error,'Username already exists.');
 const keys=Array.from({length:12},()=>crypto.randomUUID());const lead=(requestId)=>({requestId,name:'Test',phone:'212-555-1234',zip:'10001',consent:true,version:'v1'});
 const submissions=await Promise.all(keys.map(k=>request('/leads',lead(k))));assert.ok(submissions.every(x=>x.status===200));assert.equal((await request('/leads',lead(keys[0]))).status,200);
 r=await request('/admin',undefined,admin);assert.equal(r.data.leads.length,12);const buyers=r.data.buyers;const names=buyers.map(x=>x.username);assert.deepEqual(r.data.leads.slice().reverse().map(x=>x.buyer),Array.from({length:12},(_,i)=>names[i%3]));
