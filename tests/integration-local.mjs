@@ -6,8 +6,8 @@ r=await request('/login',{username:'admin',password:'abc123'});assert.equal(r.st
 assert.equal((await request('/admin/buyers',{username:'shortpass',password:'12345'},admin)).status,400);
 for(const username of ['buyer1','buyer2','buyer3']) assert.equal((await request('/admin/buyers',{username,password:'abc123'},admin)).status,200);
 r=await request('/admin/buyers',{username:'BUYER1',password:'abc123'},admin);assert.equal(r.status,409);assert.equal(r.data.error,'Username already exists.');
-const initial={brand:'Test',headline:'Test headline',description:'Test description',image:'',privacyUrl:'https://example.com/privacy',disclosure:'Test disclosure only',formEnabled:true};
-assert.equal((await request('/admin/content',{...initial,disclosure:''},admin)).status,400);
+const initial={brand:'Test',headline:'Test headline',description:'Test description',image:'',privacyUrl:'https://example.com/privacy',disclosure:'Test disclosure only',formEnabled:true,productionEnabled:true};
+assert.equal((await request('/admin/content',{...initial,privacyUrl:'javascript:bad'},admin)).status,400);
 assert.equal((await request('/admin/content',initial,admin)).status,200);const config=(await request('/config')).data;assert.equal(config.enabled,true);
 const keys=Array.from({length:12},()=>crypto.randomUUID());const lead=(requestId)=>({requestId,name:'Test',phone:'212-555-1234',zip:'10001',consent:true,version:config.version});
 const submissions=await Promise.all(keys.map(k=>request('/leads',lead(k))));assert.ok(submissions.every(x=>x.status===200));assert.equal((await request('/leads',lead(keys[0]))).status,200);
@@ -16,7 +16,7 @@ r=await request('/login',{username:'buyer1',password:'abc123'});const buyer=r.co
 await request('/admin/buyer-status',{id:buyers[0].id,active:false},admin);assert.equal((await request('/my-leads',undefined,buyer)).status,401);await request('/leads',lead(crypto.randomUUID()));r=await request('/admin',undefined,admin);assert.equal(r.data.leads[0].buyer,'buyer2');assert.equal(r.data.leads.filter(x=>x.buyer==='buyer1').length,4);
 for(const b of buyers)await request('/admin/buyer-status',{id:b.id,active:false},admin);await request('/leads',lead(crypto.randomUUID()));await request('/leads',lead(crypto.randomUUID()));r=await request('/admin',undefined,admin);assert.equal(r.data.leads.filter(x=>x.status==='pending').length,2);assert.equal((await request('/admin/allocate',{},admin)).data.count,0);
 for(const b of [buyers[0],buyers[2]])await request('/admin/buyer-status',{id:b.id,active:true},admin);assert.equal((await request('/admin/allocate',{},admin)).data.count,2);r=await request('/admin',undefined,admin);assert.equal(r.data.leads.filter(x=>x.status==='pending').length,0);assert.deepEqual(r.data.leads.slice(0,2).reverse().map(x=>x.buyer),['buyer3','buyer1']);
-const content={brand:'Example',headline:'Example headline',description:'Example description',image:'https://example.com/image.png',privacyUrl:'https://example.com/privacy',disclosure:'Test disclosure only',formEnabled:true};
+const content={brand:'Example',headline:'Example headline',description:'Example description',image:'https://example.com/image.png',privacyUrl:'https://example.com/privacy',disclosure:'Test disclosure only',formEnabled:true,productionEnabled:true};
 assert.equal((await request('/admin/content',content,buyer)).status,403);
 assert.equal((await request('/admin/content',content,admin)).status,200);assert.equal((await request('/config')).data.content.brand,'Example');
 assert.equal((await request('/admin/content',{...content,image:'javascript:alert(1)'},admin)).status,400);
@@ -29,6 +29,9 @@ assert.equal((await request('/admin/buyer-delete',{id:buyers[0].id},admin)).stat
 assert.equal((await request('/login',{username:'renamed',password:'new123'})).status,401);
 r=await request('/admin',undefined,admin);assert.equal(r.data.buyers.some(x=>x.id===buyers[0].id),false);assert.equal(r.data.leads.filter(x=>x.buyer==='renamed').length,5);
 assert.equal((await request('/admin/content',{...content,formEnabled:false},admin)).status,200);assert.equal((await request('/config')).data.enabled,false);assert.equal((await request('/leads',lead(crypto.randomUUID()))).status,503);
+const testSettings={brand:'',headline:'',description:'',image:'',privacyUrl:'',disclosure:'',formEnabled:true,productionEnabled:false};
+assert.equal((await request('/admin/content',testSettings,admin)).status,200);const testConfig=(await request('/config')).data;assert.equal(testConfig.enabled,true);assert.equal(testConfig.testMode,true);
+assert.equal((await request('/leads',{...lead(crypto.randomUUID()),name:'Fictional Test',consent:false,version:testConfig.version})).status,200);r=await request('/admin',undefined,admin);assert.equal(r.data.leads[0].is_test,1);
 assert.equal((await request('/logout',{},admin)).status,200);assert.equal((await request('/admin',undefined,admin)).status,401);
 console.log('Local Worker: login, concurrent allocation, retry, pause, pending assignment, isolation and logout passed.');
 
