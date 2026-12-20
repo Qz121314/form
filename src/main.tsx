@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { content as fallbackContent } from './config';
 import './style.css';
 import './workspace.css';
+import './mobile.css';
 
 type FieldType = 'text'|'tel'|'zip'|'email'|'textarea';
 type Field = {id:string;label:string;type:FieldType;required:boolean};
