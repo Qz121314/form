@@ -13,7 +13,7 @@ export default { async fetch(req: Request, env: Env): Promise<Response> {
  try {
   if (req.method !== 'GET' && req.headers.get('Origin') !== url.origin) return json({error:'Invalid request origin.'},403);
   const ip = req.headers.get('CF-Connecting-IP') || 'unknown';
-  if (url.pathname === '/api/config' && req.method === 'GET') return json({ enabled: env.FORM_ENABLED === 'true' && !!env.DISCLOSURE && !!env.DISCLOSURE_VERSION, disclosure: env.DISCLOSURE || '', version: env.DISCLOSURE_VERSION || '' });
+  if (url.pathname === '/api/config' && req.method === 'GET') { const content=await env.DB.prepare('SELECT brand,headline,description,image,privacy_url AS privacyUrl FROM site_content WHERE id=1').first(); return json({ enabled: env.FORM_ENABLED === 'true' && !!env.DISCLOSURE && !!env.DISCLOSURE_VERSION, disclosure: env.DISCLOSURE || '', version: env.DISCLOSURE_VERSION || '', content }); }
   if (req.method === 'POST' && (url.pathname === '/api/leads' || url.pathname === '/api/login')) {
    if (await limited(env.DB, `${url.pathname}:${await digest(ip)}`, url.pathname === '/api/leads' ? 20 : 10)) return json({error:'Too many attempts. Please try again later.'},429);
    if ((req.headers.get('content-length') && Number(req.headers.get('content-length')) > 8192)) return json({error:'Request too large.'},413);
@@ -45,9 +45,30 @@ export default { async fetch(req: Request, env: Env): Promise<Response> {
   if (url.pathname === '/api/logout' && req.method === 'POST') { const token=req.headers.get('Cookie')?.match(/(?:^|;\s*)session=([a-f0-9]+)/)?.[1]; if(token) await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await digest(token)).run(); return json({ok:true},200,{'Set-Cookie':cookie('',0)}); }
   if (url.pathname === '/api/my-leads' && req.method === 'GET' && user.role === 'buyer') return json({leads:(await env.DB.prepare('SELECT id,name,phone,zip,submitted_at FROM leads WHERE buyer_id=? ORDER BY id DESC').bind(user.id).all()).results});
   if (user.role !== 'admin') return json({error:'Forbidden.'},403);
-  if (url.pathname === '/api/admin' && req.method === 'GET') { const [buyers,leads] = await Promise.all([env.DB.prepare("SELECT id,username,active FROM users WHERE role='buyer' ORDER BY id").all(), env.DB.prepare('SELECT l.id,l.name,l.phone,l.zip,l.submitted_at,l.status,l.assigned_at,u.username AS buyer FROM leads l LEFT JOIN users u ON u.id=l.buyer_id ORDER BY l.id DESC').all()]); return json({buyers:buyers.results,leads:leads.results}); }
+  if (url.pathname === '/api/admin' && req.method === 'GET') { const [buyers,leads] = await Promise.all([env.DB.prepare("SELECT id,username,active FROM users WHERE role='buyer' AND deleted_at IS NULL ORDER BY id").all(), env.DB.prepare('SELECT l.id,l.name,l.phone,l.zip,l.submitted_at,l.status,l.assigned_at,u.username AS buyer FROM leads l LEFT JOIN users u ON u.id=l.buyer_id ORDER BY l.id DESC').all()]); return json({buyers:buyers.results,leads:leads.results}); }
   if (url.pathname === '/api/admin/buyers' && req.method === 'POST') { const b = await req.json() as {username?:string,password?:string}; const username=(b.username||'').trim(); if (username.toLowerCase() === '__system_administrator__' || username.toLowerCase() === (env.ADMIN_USERNAME || '').toLowerCase() || !/^[\w.-]{3,64}$/.test(username) || typeof b.password !== 'string' || b.password.length < 6 || b.password.length > 128) return json({error:'Use a username of 3–64 characters and a password of 6–128 characters.'},400); const result = await env.DB.prepare("INSERT INTO users(username,password,role) VALUES (?,?,'buyer') ON CONFLICT(username) DO NOTHING").bind(username,await passwordHash(b.password)).run(); if (!result.meta.changes) return json({error:'Username already exists.'},409); return json({ok:true}); }
-  if (url.pathname === '/api/admin/buyer-status' && req.method === 'POST') { const b = await req.json() as {id?:number,active?:boolean}; if (!Number.isSafeInteger(b.id) || typeof b.active !== 'boolean') return json({error:'Invalid request.'},400); await env.DB.prepare("UPDATE users SET active=? WHERE id=? AND role='buyer'").bind(b.active?1:0,b.id).run(); return json({ok:true}); }
+  if (url.pathname === '/api/admin/content' && req.method === 'POST') {
+   const b=await req.json() as Record<string,unknown>; const fields=['brand','headline','description','image','privacyUrl'];
+   if(fields.some(k=>typeof b[k]!=='string')) return json({error:'Invalid content.'},400);
+   const brand=(b.brand as string).trim(), headline=(b.headline as string).trim(), description=(b.description as string).trim(), image=(b.image as string).trim(), privacy=(b.privacyUrl as string).trim();
+   const validUrl=(value:string)=>{if(!value)return true;try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password}catch{return false}};
+   if(!brand||brand.length>100||!headline||headline.length>200||!description||description.length>2000||image.length>2048||privacy.length>2048||!validUrl(image)||!validUrl(privacy)) return json({error:'Invalid content.'},400);
+   await env.DB.prepare('UPDATE site_content SET brand=?,headline=?,description=?,image=?,privacy_url=? WHERE id=1').bind(brand,headline,description,image,privacy).run(); return json({ok:true});
+  }
+  if (url.pathname === '/api/admin/buyer-update' && req.method === 'POST') {
+   const b=await req.json() as {id?:number,username?:string,password?:string}; const username=typeof b.username==='string'?b.username.trim():'';
+   if(!Number.isSafeInteger(b.id)||!/^[-\w.]{3,64}$/.test(username)||username.toLowerCase()==='__system_administrator__'||username.toLowerCase()===(env.ADMIN_USERNAME||'').toLowerCase()|| (b.password!==undefined&&(typeof b.password!=='string'||b.password.length<6||b.password.length>128))) return json({error:'Invalid buyer details.'},400);
+   const found=await env.DB.prepare("SELECT id FROM users WHERE id=? AND role='buyer' AND deleted_at IS NULL").bind(b.id).first(); if(!found)return json({error:'Buyer not found.'},404);
+   const duplicate=await env.DB.prepare('SELECT id FROM users WHERE username=? AND id<>?').bind(username,b.id).first(); if(duplicate)return json({error:'Username already exists.'},409);
+   if(b.password!==undefined) {const hash=await passwordHash(b.password); await env.DB.batch([env.DB.prepare('UPDATE users SET username=?,password=? WHERE id=?').bind(username,hash,b.id),env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(b.id)]);} else await env.DB.prepare('UPDATE users SET username=? WHERE id=?').bind(username,b.id).run();
+   return json({ok:true});
+  }
+  if (url.pathname === '/api/admin/buyer-delete' && req.method === 'POST') {
+   const b=await req.json() as {id?:number}; if(!Number.isSafeInteger(b.id))return json({error:'Invalid request.'},400);
+   const r=await env.DB.prepare("UPDATE users SET active=0,deleted_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND role='buyer' AND deleted_at IS NULL").bind(b.id).run();
+   if(!r.meta.changes)return json({error:'Buyer not found.'},404); await env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(b.id).run(); return json({ok:true});
+  }
+  if (url.pathname === '/api/admin/buyer-status' && req.method === 'POST') { const b = await req.json() as {id?:number,active?:boolean}; if (!Number.isSafeInteger(b.id) || typeof b.active !== 'boolean') return json({error:'Invalid request.'},400); await env.DB.prepare("UPDATE users SET active=? WHERE id=? AND role='buyer' AND deleted_at IS NULL").bind(b.active?1:0,b.id).run(); return json({ok:true}); }
   if (url.pathname === '/api/admin/allocate' && req.method === 'POST') { let count=0; for(let i=0;i<100;i++) { const r=await env.DB.prepare("UPDATE leads SET status='allocating' WHERE id=(SELECT id FROM leads WHERE status='pending' ORDER BY id LIMIT 1) AND EXISTS(SELECT 1 FROM users WHERE role='buyer' AND active=1)").run(); if(!r.meta.changes) break; count++; } return json({count}); }
   return json({error:'Not found.'},404);
  } catch { return json({error:'Request could not be completed. Please try again.'},500); }

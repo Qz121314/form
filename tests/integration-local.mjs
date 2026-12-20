@@ -13,5 +13,18 @@ r=await request('/login',{username:'buyer1',password:'abc123'});const buyer=r.co
 await request('/admin/buyer-status',{id:buyers[0].id,active:false},admin);assert.equal((await request('/my-leads',undefined,buyer)).status,401);await request('/leads',lead(crypto.randomUUID()));r=await request('/admin',undefined,admin);assert.equal(r.data.leads[0].buyer,'buyer2');assert.equal(r.data.leads.filter(x=>x.buyer==='buyer1').length,4);
 for(const b of buyers)await request('/admin/buyer-status',{id:b.id,active:false},admin);await request('/leads',lead(crypto.randomUUID()));await request('/leads',lead(crypto.randomUUID()));r=await request('/admin',undefined,admin);assert.equal(r.data.leads.filter(x=>x.status==='pending').length,2);assert.equal((await request('/admin/allocate',{},admin)).data.count,0);
 for(const b of [buyers[0],buyers[2]])await request('/admin/buyer-status',{id:b.id,active:true},admin);assert.equal((await request('/admin/allocate',{},admin)).data.count,2);r=await request('/admin',undefined,admin);assert.equal(r.data.leads.filter(x=>x.status==='pending').length,0);assert.deepEqual(r.data.leads.slice(0,2).reverse().map(x=>x.buyer),['buyer3','buyer1']);
+const content={brand:'Example',headline:'Example headline',description:'Example description',image:'https://example.com/image.png',privacyUrl:'https://example.com/privacy'};
+assert.equal((await request('/admin/content',content,buyer)).status,403);
+assert.equal((await request('/admin/content',content,admin)).status,200);assert.equal((await request('/config')).data.content.brand,'Example');
+assert.equal((await request('/admin/content',{...content,image:'javascript:alert(1)'},admin)).status,400);
+r=await request('/login',{username:'buyer1',password:'abc123'});const buyerSession=r.cookie;assert.equal(r.status,200);
+assert.equal((await request('/admin/buyer-update',{id:buyers[0].id,username:'renamed',password:'new123'},admin)).status,200);
+assert.equal((await request('/my-leads',undefined,buyerSession)).status,401);
+assert.equal((await request('/login',{username:'buyer1',password:'abc123'})).status,401);
+assert.equal((await request('/login',{username:'renamed',password:'new123'})).status,200);
+assert.equal((await request('/admin/buyer-delete',{id:buyers[0].id},admin)).status,200);
+assert.equal((await request('/login',{username:'renamed',password:'new123'})).status,401);
+r=await request('/admin',undefined,admin);assert.equal(r.data.buyers.some(x=>x.id===buyers[0].id),false);assert.equal(r.data.leads.filter(x=>x.buyer==='renamed').length,5);
 assert.equal((await request('/logout',{},admin)).status,200);assert.equal((await request('/admin',undefined,admin)).status,401);
 console.log('Local Worker: login, concurrent allocation, retry, pause, pending assignment, isolation and logout passed.');
+
