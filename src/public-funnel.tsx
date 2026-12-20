@@ -2,13 +2,14 @@ import {useState} from 'react';
 import type {EntryOption,Funnel,FunnelConfig,FunnelStep} from './funnel-model';
 import {nextStepId,routeProgress} from './funnel-model';
 
-type SubmitData={serviceId:string;funnelId:string;path:string[];answers:Record<string,string>;consent:boolean};
+type SubmitData={serviceId:string;funnelId:string;path:string[];answers:Record<string,string>;contact:{name:string;phone:string;zip:string};consent:boolean};
 type Props={config:FunnelConfig;brand:string;privacyUrl:string;disclosure:string;consentRequired:boolean;submitLabel:string;success:boolean;busy:boolean;message:string;onSubmit:(data:SubmitData)=>void;onRetry:()=>void};
 
 export function PublicFunnel(props:Props){
  const [serviceId,setServiceId]=useState('');
  const [history,setHistory]=useState<string[]>([]);
  const [answers,setAnswers]=useState<Record<string,string>>({});
+ const [contact,setContact]=useState({name:'',phone:'',zip:''});
  const [consent,setConsent]=useState(false);
  const [showConversion,setShowConversion]=useState(false);
  const service=props.config.entryOptions.find(item=>item.id===serviceId);
@@ -21,7 +22,7 @@ export function PublicFunnel(props:Props){
 
  function openService(id:string){
   const option=props.config.entryOptions.find(item=>item.id===id&&item.visible);const next=props.config.funnels.find(item=>item.id===option?.funnelId);if(!option||!next)return;
-  setAnswers({});setConsent(false);setServiceId(option.id);
+  setAnswers({});setContact({name:'',phone:'',zip:''});setConsent(false);setServiceId(option.id);
   setHistory(next.steps.length?[next.steps[0].id]:[]);
   setShowConversion(!next.steps.length);
  }
@@ -37,11 +38,10 @@ export function PublicFunnel(props:Props){
   setHistory([...history,next]);
  }
  function convert(){
-  if(!funnel||!service)return;
-  if(service.terminal==='link'){if(service.url)window.location.assign(service.url);return;}
-  props.onSubmit({serviceId:service.id,funnelId:funnel.id,path,answers,consent});
+  if(service?.terminal==='link'&&service.url)window.location.assign(service.url);
  }
- function answer(value:string){if(step)setAnswers({...answers,[step.id]:value});}
+ function answer(value:string){if(!step)return;setAnswers({...answers,[step.id]:value});const title=step.title.toLowerCase();if(step.type==='tel')setContact(current=>({...current,phone:value}));else if(step.type==='zip')setContact(current=>({...current,zip:value}));else if(/\bname\b/.test(title))setContact(current=>({...current,name:value}));}
+ function restart(){setServiceId('');setHistory([]);setAnswers({});setContact({name:'',phone:'',zip:''});setConsent(false);setShowConversion(false);props.onRetry();}
  function fieldControl(current:FunnelStep){
   if(current.type==='choice')return <div className={current.options.some(option=>option.imageUrl)?'survey-options image-options':'survey-options'}>{current.options.map(option=><button type="button" className={answers[current.id]===option.id?'survey-option selected':'survey-option'} aria-pressed={answers[current.id]===option.id} key={option.id} onClick={()=>answer(option.id)}>{option.imageUrl&&<img src={option.imageUrl} alt="" loading="lazy"/>}<span>{option.label}</span><i aria-hidden="true">{answers[current.id]===option.id?'✓':'○'}</i></button>)}</div>;
   if(current.type==='content')return null;
@@ -55,9 +55,14 @@ export function PublicFunnel(props:Props){
   return <>
    {s.conversionImage&&<div className="survey-step-image"><img src={s.conversionImage} alt=""/></div>}
    <div className="survey-question"><p className="survey-overline">{s.label.toUpperCase()} · NEXT STEP</p><h1>{title}</h1>{s.conversionDescription&&<p>{s.conversionDescription}</p>}</div>
-   {s.terminal==='lead'&&props.disclosure&&(props.consentRequired?<label className="survey-consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} required/><span>{props.disclosure}</span></label>:<p className="survey-disclosure">{props.disclosure}</p>)}
-   {props.message&&<p className="survey-error" role="alert">{props.message}</p>}
-   <div className="survey-actions">{s.terminal==='lead'&&props.privacyUrl&&<a href={props.privacyUrl}>Privacy</a>}<button type="button" className="survey-primary" disabled={props.busy||(s.terminal==='lead'&&props.consentRequired&&!consent)} onClick={convert}>{props.busy?'Sending…':label}</button></div>
+   {s.terminal==='lead'?<form className="survey-contact-form" onSubmit={event=>{event.preventDefault();if(!f||!service)return;props.onSubmit({serviceId:service.id,funnelId:f.id,path,answers,contact,consent})}}>
+    <label>Name<input required autoComplete="name" maxLength={100} value={contact.name} onChange={event=>setContact({...contact,name:event.target.value})}/></label>
+    <label>Phone number<input required type="tel" inputMode="tel" autoComplete="tel" maxLength={24} pattern="[+0-9().\\s-]+" title="Enter a US phone number with 10 digits." value={contact.phone} onChange={event=>setContact({...contact,phone:event.target.value})}/></label>
+    <label>ZIP code<input required inputMode="numeric" autoComplete="postal-code" maxLength={10} pattern="[0-9]{5}(-[0-9]{4})?" title="Enter a 5-digit ZIP code or ZIP+4." value={contact.zip} onChange={event=>setContact({...contact,zip:event.target.value})}/></label>
+    {props.disclosure&&(props.consentRequired?<label className="survey-consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} required/><span>{props.disclosure}</span></label>:<p className="survey-disclosure">{props.disclosure}</p>)}
+    {props.message&&<p className="survey-error" role="alert">{props.message}</p>}
+    <div className="survey-actions">{props.privacyUrl&&<a href={props.privacyUrl}>Privacy</a>}<button type="submit" className="survey-primary" disabled={props.busy||(props.consentRequired&&!consent)}>{props.busy?'Sending…':label}</button></div>
+   </form>:<div className="survey-actions"><button type="button" className="survey-primary" onClick={convert}>{label}</button></div>}
   </>;
  }
 
@@ -71,7 +76,7 @@ export function PublicFunnel(props:Props){
     <div className="survey-question"><p className="survey-overline">FIND YOUR NEXT STEP</p><h1>{props.config.entryTitle}</h1>{props.config.entryDescription&&<p>{props.config.entryDescription}</p>}</div>
     <div className={props.config.entryOptions.some(option=>option.imageUrl)?'survey-options image-options':'survey-options'}>{props.config.entryOptions.filter(option=>option.visible&&props.config.funnels.some(item=>item.id===option.funnelId)).map(option=><button className="survey-option" type="button" key={option.id} onClick={()=>openService(option.id)}>{option.imageUrl&&<img src={option.imageUrl} alt=""/>}<span>{option.label}</span><i aria-hidden="true">↗</i></button>)}</div>
     {!props.config.entryOptions.some(option=>option.visible&&props.config.funnels.some(item=>item.id===option.funnelId))&&<div className="survey-empty">Services are being set up. Please check back soon.</div>}
-   </>:props.success?<div className="survey-result" role="status"><span className="result-mark">✓</span><p className="survey-overline">REQUEST RECEIVED</p><h1>Thank you.</h1><p>Your request has been received. The service team will follow up with you.</p><button type="button" className="survey-primary" onClick={props.onRetry}>Start again</button></div>:funnel&&service&&showConversion?conversion(funnel,service):step&&funnel?<>
+   </>:props.success?<div className="survey-result" role="status"><span className="result-mark">✓</span><p className="survey-overline">REQUEST RECEIVED</p><h1>Thank you.</h1><p>Your request has been received. The service team will follow up with you.</p><button type="button" className="survey-primary" onClick={restart}>Start again</button></div>:funnel&&service&&showConversion?conversion(funnel,service):step&&funnel?<>
     {step.imageUrl&&<div className="survey-step-image"><img src={step.imageUrl} alt=""/></div>}
     <div className="survey-question"><p className="survey-overline">{service?.label.toUpperCase()}</p><h1>{step.title}</h1>{step.description&&<p>{step.description}</p>}</div>
     {fieldControl(step)}

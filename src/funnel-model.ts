@@ -3,7 +3,7 @@ export type FunnelTerminal = 'lead'|'link';
 export type FunnelOption = {id:string;label:string;imageUrl:string;nextStepId:string};
 export type FunnelStep = {id:string;type:StepType;title:string;description:string;imageUrl:string;required:boolean;nextStepId:string;options:FunnelOption[]};
 export type Funnel = {id:string;name:string;steps:FunnelStep[];enabled?:boolean;terminal?:FunnelTerminal;url?:string;conversionTitle?:string;conversionDescription?:string;conversionImage?:string;buttonLabel?:string};
-export type EntryOption = {id:string;label:string;imageUrl:string;funnelId:string;visible:boolean;terminal:FunnelTerminal;url:string;conversionTitle:string;conversionDescription:string;conversionImage:string;buttonLabel:string};
+export type EntryOption = {id:string;label:string;imageUrl:string;funnelId:string;formGroupId:string;visible:boolean;terminal:FunnelTerminal;url:string;conversionTitle:string;conversionDescription:string;conversionImage:string;buttonLabel:string};
 export type FunnelConfig = {entryTitle:string;entryDescription:string;entryImage:string;entryOptions:EntryOption[];funnels:Funnel[]};
 
 export const stepTypeNames:Record<StepType,string>={choice:'选择题',text:'简短填空',tel:'电话号码',email:'电子邮箱',zip:'邮编',textarea:'详细填写',date:'日期',time:'时间',content:'介绍内容'};
