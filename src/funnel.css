@@ -1,0 +1,122 @@
+.survey-page{min-height:100vh;background:#f4f1e8;color:#293a2f;font-family:'DM Sans',sans-serif}
+.survey-header{height:72px;max-width:1200px;margin:0 auto;padding:0 34px;display:flex;align-items:center;justify-content:space-between;border:0;border-bottom:1px solid #e6e1d6;background:transparent}
+.survey-brand{max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#314938;text-decoration:none;font:800 18px Manrope,sans-serif}
+.survey-header>span{color:#788372;font-size:10px;font-weight:700;letter-spacing:.15em}
+.survey-shell{width:min(760px,calc(100% - 48px));min-height:490px;margin:46px auto 28px;padding:38px 44px 42px;border:1px solid #e8e2d6;border-radius:22px;background:#fffefa;box-shadow:0 20px 55px #384c3410}
+.survey-progress-row{display:flex;justify-content:space-between;align-items:center;min-height:30px;color:#788372;font-size:10px;font-weight:700;letter-spacing:.14em}
+.survey-back{padding:6px 0;background:transparent;color:#49664e;font-size:13px}
+.survey-progress{height:4px;margin:12px 0 30px;overflow:hidden;border-radius:8px;background:#e8eade}
+.survey-progress>span{display:block;height:100%;border-radius:inherit;background:#536e54;transition:width .25s ease}
+.survey-question{margin:0 0 24px}
+.survey-overline{margin:0 0 11px;color:#8b7158;font-size:10px;font-weight:700;letter-spacing:.16em}
+.survey-question h1,.survey-result h1{max-width:16ch;margin:0;color:#2b4033;font:400 clamp(36px,5vw,54px)/1.06 'DM Serif Display',Georgia,serif;letter-spacing:-.025em}
+.survey-question>p:not(.survey-overline),.survey-result>p:not(.survey-overline){max-width:58ch;margin:14px 0 0;color:#657367;font-size:15px;line-height:1.65}
+.survey-entry-image,.survey-step-image{height:218px;margin:0 0 25px;overflow:hidden;border-radius:15px;background:linear-gradient(140deg,#e5e8d8,#d9cdbb 54%,#cbd6c8)}
+.survey-entry-image img,.survey-step-image img{width:100%;height:100%;object-fit:cover}
+.survey-options{display:grid;gap:10px}
+.survey-options.image-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.survey-option{width:100%;min-height:62px;display:flex;align-items:center;gap:14px;padding:15px 17px;border:1px solid #dedfd3;border-radius:13px;background:#fff;color:#34473a;text-align:left;transition:border-color .16s ease,background .16s ease,transform .16s ease}
+.survey-option:hover{transform:translateY(-1px);border-color:#a9b89f;background:#fbfbf5}
+.survey-option.selected{border-color:#557357;background:#edf1e7;box-shadow:0 0 0 1px #557357 inset}
+.survey-option span{flex:1;font-size:15px;font-weight:600}
+.survey-option i{width:22px;height:22px;display:grid;place-items:center;border:1px solid #c9d1c4;border-radius:50%;color:#537253;font-size:12px;font-style:normal}
+.survey-option img{width:76px;height:58px;flex:0 0 76px;object-fit:cover;border-radius:9px;background:#ecece3}
+.image-options .survey-option{min-height:148px;position:relative;display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:9px}
+.image-options .survey-option img{width:100%;height:94px;flex:0 0 auto}
+.image-options .survey-option span{padding:0 3px 2px}
+.image-options .survey-option i{position:absolute;right:14px;bottom:12px;background:#fffefa}
+.survey-input{width:100%;min-height:56px;margin:0;border:1px solid #d4dbd0;border-radius:12px;background:#fff;color:#293a2f;font:500 16px 'DM Sans',sans-serif}
+.survey-input:focus{outline:2px solid #6f8a6b;outline-offset:2px}
+.survey-consent{display:flex;grid-template-columns:none;align-items:flex-start;gap:10px;margin-top:22px;font-size:12px;font-weight:400;line-height:1.55}
+.survey-consent input{width:19px;height:19px;flex:0 0 19px;margin:1px 0 0;accent-color:#49664e}
+.survey-disclosure{margin:20px 0 0;padding:13px 15px;border-radius:10px;background:#f4f3ec;color:#667366;font-size:12px;line-height:1.55}
+.survey-actions{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:28px}
+.survey-actions>a{color:#536e54;font-size:13px;font-weight:600}
+.survey-primary{min-height:54px;min-width:190px;padding:14px 22px;border-radius:11px;background:#49664e;color:white;font-size:14px}
+.survey-primary:hover:not(:disabled){background:#3c5742}
+.survey-empty{padding:18px;border-radius:12px;background:#f4f3ec;color:#667366;font-size:14px;line-height:1.6}
+.survey-error{margin:16px 0 0;color:#a53e36;font-size:14px}
+.survey-result{text-align:center;padding:65px 8px}
+.survey-result h1{max-width:none}
+.survey-result>p:not(.survey-overline){margin:14px auto 0}
+.result-mark{width:48px;height:48px;display:grid;place-items:center;margin:0 auto 20px;border-radius:50%;background:#e5edde;color:#49664e;font-size:22px}
+.survey-result .survey-primary{margin-top:26px}
+.survey-footer{max-width:1200px;margin:0 auto;padding:0 34px 24px;color:#7e877a;font-size:12px}
+.survey-loading{min-height:100vh;display:grid;place-content:center;gap:14px;background:#f4f1e8;color:#4d614f;text-align:center}
+
+.designer-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}
+.designer-heading>div{display:flex;align-items:center;gap:13px;min-width:0}
+.designer-index{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:11px;background:#e9eee3;color:#526d52;font-size:12px;font-weight:800}
+.designer-heading h2{margin:0;color:#2d4034;font-size:22px;letter-spacing:-.03em}
+.designer-heading p{margin:5px 0 0;color:#748071;font-size:13px;line-height:1.5}
+.designer-heading>.secondary{flex:0 0 auto;margin:0}
+.designer-section{display:grid;gap:16px;margin-top:25px;padding-top:21px;border-top:1px solid #e9e4d9}
+.designer-section h3{margin:0;color:#34473a;font-size:15px;letter-spacing:-.01em}
+.designer-section-title{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.designer-section-title h3,.designer-section-title h4{margin:0;color:#34473a;font-size:15px}
+.designer-empty,.designer-empty-state p{margin:0;color:#778275;font-size:13px;line-height:1.6}
+.service-option-card,.funnel-step-card{display:grid;gap:14px;padding:17px;border:1px solid #e7e2d8;border-radius:13px;background:#fcfbf7}
+.service-option-head,.funnel-step-head{display:flex;align-items:center;gap:9px;min-width:0}
+.service-option-head>span{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;background:#e9eee3;color:#557057;font-size:10px;font-weight:800}
+.service-option-head>strong,.funnel-step-head>strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#34473a;font-size:14px}
+.service-option-head>div,.funnel-step-head>.field-actions{margin-left:auto;display:flex;flex-wrap:wrap;gap:4px}
+.service-option-head .text-button,.funnel-step-head .text-button{min-height:36px;padding:7px 9px}
+.option-route{margin:0;color:#688068;font-size:12px}
+.option-image-preview,.step-image-preview{width:100%;height:140px;object-fit:cover;border-radius:10px;background:#e9e7dd}
+.designer-save{position:sticky;bottom:0;z-index:3;margin:20px -2px -2px;padding:14px 2px 2px;background:linear-gradient(180deg,#fffefa00,#fffefa 24%)}
+.designer-save>button{width:100%;min-height:50px;border-radius:10px;background:#49664e}
+.funnel-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:14px;padding:16px;border-radius:12px;background:#f4f3ec}
+.funnel-enabled{display:flex;align-items:center;gap:8px;margin:0 2px 11px;white-space:nowrap}
+.funnel-enabled input{width:19px;height:19px;accent-color:#49664e}
+.funnel-settings{margin-top:20px}
+.funnel-step-card{gap:14px;margin-top:12px}
+.step-options{display:grid;gap:12px;margin-top:4px;padding-top:16px;border-top:1px solid #e7e2d8}
+.step-option-editor{display:grid;gap:11px;padding:13px;border:1px solid #e7e2d8;border-radius:10px;background:#fffefa}
+.step-option-editor>span{width:26px;height:26px;display:grid;place-items:center;border-radius:7px;background:#eef0e5;color:#557057;font-size:10px;font-weight:700}
+.step-option-editor>.text-button{justify-self:start}
+.add-step-control{display:flex;align-items:center;gap:8px}
+.add-step-control select{min-height:42px;width:auto}
+.add-step-control .add-field{min-height:42px;white-space:nowrap}
+.funnel-terminal-note{margin:18px 0 0;padding:12px 14px;border-radius:9px;background:#f4f3ec;color:#667366;font-size:12px;line-height:1.5}
+.service-badge{margin-right:6px}
+
+@media(max-width:600px){
+ .survey-page{min-height:100svh}
+ .survey-header{height:60px;margin:0;padding:0 18px}
+ .survey-brand{font-size:15px}
+ .survey-header>span{display:none}
+ .survey-shell{width:auto;min-height:0;margin:18px 14px 16px;padding:22px 18px 34px;border-radius:19px}
+ .survey-progress{margin:10px 0 24px}
+ .survey-question h1,.survey-result h1{font-size:clamp(35px,10vw,46px)}
+ .survey-question>p:not(.survey-overline),.survey-result>p:not(.survey-overline){font-size:14px}
+ .survey-entry-image,.survey-step-image{height:170px;margin-bottom:20px;border-radius:13px}
+ .survey-options.image-options{gap:9px}
+ .image-options .survey-option{min-height:132px;padding:7px}
+ .image-options .survey-option img{height:80px}
+ .image-options .survey-option span{font-size:13px}
+ .survey-option{min-height:56px;padding:13px 14px}
+ .survey-option img{width:66px;height:52px;flex-basis:66px}
+ .survey-actions{position:sticky;bottom:0;z-index:2;margin:22px -18px -34px;padding:14px 18px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#fffefa00 0%,#fffefa 22%);}
+ .survey-primary{width:100%;min-height:52px;min-width:0}
+ .survey-actions>a{flex:0 0 auto}
+ .survey-footer{padding:0 18px 18px}
+ .survey-result{padding:55px 2px 26px}
+ .designer-heading{align-items:flex-start;flex-wrap:wrap;margin-bottom:18px}
+ .designer-heading h2{font-size:19px}
+ .designer-heading p{font-size:12px}
+ .designer-heading>.secondary{margin-left:51px}
+ .designer-section{gap:14px;margin-top:20px;padding-top:17px}
+ .designer-section-title{align-items:flex-start;flex-direction:column}
+ .designer-section-title>.add-field{width:100%}
+ .service-option-card,.funnel-step-card{padding:13px 11px;gap:13px}
+ .service-option-head,.funnel-step-head{flex-wrap:wrap}
+ .service-option-head>strong,.funnel-step-head>strong{font-size:13px}
+ .service-option-head>div,.funnel-step-head>.field-actions{width:100%;margin-left:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .service-option-head .text-button,.funnel-step-head .text-button{min-height:40px}
+ .funnel-toolbar{grid-template-columns:1fr;align-items:start;padding:13px;gap:12px}
+ .funnel-enabled{margin:0 2px}
+ .add-step-control{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto}
+ .add-step-control select{min-width:0;width:100%}
+ .step-option-editor{padding:11px}
+ .designer-save{margin-left:-11px;margin-right:-11px}
+}
