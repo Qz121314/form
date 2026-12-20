@@ -1,0 +1,53 @@
+interface Env { DB: D1Database; ASSETS: Fetcher; FORM_ENABLED: string; DISCLOSURE: string; DISCLOSURE_VERSION: string; ADMIN_SETUP_SECRET?: string }
+type User = { id: number; username: string; role: string; active: number };
+const json = (data: unknown, status = 200, headers: Record<string,string> = {}) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers } });
+const enc = new TextEncoder();
+const hex = (a: ArrayBuffer) => Array.from(new Uint8Array(a), x => x.toString(16).padStart(2,'0')).join('');
+async function digest(s: string) { return hex(await crypto.subtle.digest('SHA-256', enc.encode(s))); }
+async function passwordHash(password: string, salt: string = crypto.randomUUID()) { const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']); const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(salt), iterations: 210000 }, key, 256); return `${salt}:${hex(bits)}`; }
+async function limited(db: D1Database, key: string, max: number) { const window = Math.floor(Date.now()/600000); const r = await db.prepare('INSERT INTO limits (key,window,count) VALUES (?,?,1) ON CONFLICT(key) DO UPDATE SET count=CASE WHEN window=excluded.window THEN count+1 ELSE 1 END, window=excluded.window RETURNING count').bind(key,window).first<{count:number}>(); return (r?.count || 0) > max; }
+async function current(req: Request, db: D1Database): Promise<User | null> { const token = req.headers.get('Cookie')?.match(/(?:^|;\s*)session=([a-f0-9]+)/)?.[1]; if (!token) return null; return db.prepare('SELECT u.id,u.username,u.role,u.active FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.active=1').bind(await digest(token),Date.now()).first<User>(); }
+const cookie = (token: string, age: number) => `session=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${age}`;
+export default { async fetch(req: Request, env: Env): Promise<Response> {
+ const url = new URL(req.url); if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
+ try {
+  if (req.method !== 'GET' && req.headers.get('Origin') !== url.origin) return json({error:'Invalid request origin.'},403);
+  const ip = req.headers.get('CF-Connecting-IP') || 'unknown';
+  if (url.pathname === '/api/config' && req.method === 'GET') return json({ enabled: env.FORM_ENABLED === 'true' && !!env.DISCLOSURE && !!env.DISCLOSURE_VERSION, disclosure: env.DISCLOSURE || '', version: env.DISCLOSURE_VERSION || '' });
+  if (req.method === 'POST' && (url.pathname === '/api/leads' || url.pathname === '/api/login' || url.pathname === '/api/setup')) {
+   if (await limited(env.DB, `${url.pathname}:${await digest(ip)}`, url.pathname === '/api/leads' ? 20 : 10)) return json({error:'Too many attempts. Please try again later.'},429);
+   if ((req.headers.get('content-length') && Number(req.headers.get('content-length')) > 8192)) return json({error:'Request too large.'},413);
+   const body = await req.json() as Record<string,unknown>;
+   if (url.pathname === '/api/leads') {
+    if (env.FORM_ENABLED !== 'true' || !env.DISCLOSURE || !env.DISCLOSURE_VERSION) return json({error:'The form is not available yet.'},503);
+    const name = typeof body.name === 'string' ? body.name.trim() : ''; const phone = typeof body.phone === 'string' ? body.phone.trim() : ''; const zip = typeof body.zip === 'string' ? body.zip.trim() : ''; const id = typeof body.requestId === 'string' ? body.requestId : '';
+    const digits = phone.replace(/\D/g,'');
+    if (!name || name.length > 100 || !/^[+\d().\s-]+$/.test(phone) || !/^(?:1)?[2-9]\d{2}[2-9]\d{6}$/.test(digits) || !/^\d{5}(?:-\d{4})?$/.test(zip) || !/^[0-9a-f-]{36}$/i.test(id) || body.consent !== true || body.version !== env.DISCLOSURE_VERSION) return json({error:'Please check your name, US phone number, ZIP code, and consent.'},400);
+    await env.DB.prepare("INSERT INTO leads (request_id,name,phone,zip,disclosure,disclosure_version,consent_at) VALUES (?,?,?,?,?,?,?) ON CONFLICT(request_id) DO NOTHING").bind(id,name, digits.length===10?'1'+digits:digits,zip,env.DISCLOSURE,env.DISCLOSURE_VERSION,new Date().toISOString()).run();
+    return json({ok:true});
+   }
+   const username = typeof body.username === 'string' ? body.username.trim() : ''; const password = typeof body.password === 'string' ? body.password : '';
+   if (url.pathname === '/api/setup') {
+    if (!env.ADMIN_SETUP_SECRET || body.secret !== env.ADMIN_SETUP_SECRET || !/^[\w.-]{3,64}$/.test(username) || password.length < 12 || password.length > 128) return json({error:'Setup unavailable or invalid.'},400);
+    const result = await env.DB.prepare("INSERT INTO users(username,password,role) SELECT ?,?,'admin' WHERE NOT EXISTS(SELECT 1 FROM users WHERE role='admin')").bind(username,await passwordHash(password)).run();
+    return result.meta.changes ? json({ok:true}) : json({error:'Setup unavailable.'},403);
+   }
+   const u = await env.DB.prepare('SELECT * FROM users WHERE username=?').bind(username).first<User & {password:string}>();
+   if (!u || !u.active || password.length > 128 || await passwordHash(password,u.password.split(':')[0]) !== u.password) return json({error:'Invalid credentials.'},401);
+   const token = hex(crypto.getRandomValues(new Uint8Array(32)).buffer); const age = 8*60*60; await env.DB.prepare('INSERT INTO sessions VALUES (?,?,?)').bind(await digest(token),u.id,Date.now()+age*1000).run();
+   return json({role:u.role},200,{'Set-Cookie':cookie(token,age)}); 
+  }
+  const user = await current(req,env.DB); if (!user) return json({error:'Please sign in.'},401);
+  if (url.pathname === '/api/me' && req.method === 'GET') return json({role:user.role,username:user.username});
+  if (url.pathname === '/api/logout' && req.method === 'POST') { const token=req.headers.get('Cookie')?.match(/(?:^|;\s*)session=([a-f0-9]+)/)?.[1]; if(token) await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await digest(token)).run(); return json({ok:true},200,{'Set-Cookie':cookie('',0)}); }
+  if (url.pathname === '/api/my-leads' && req.method === 'GET' && user.role === 'buyer') return json({leads:(await env.DB.prepare('SELECT id,name,phone,zip,submitted_at FROM leads WHERE buyer_id=? ORDER BY id DESC').bind(user.id).all()).results});
+  if (user.role !== 'admin') return json({error:'Forbidden.'},403);
+  if (url.pathname === '/api/admin' && req.method === 'GET') { const [buyers,leads] = await Promise.all([env.DB.prepare("SELECT id,username,active FROM users WHERE role='buyer' ORDER BY id").all(), env.DB.prepare('SELECT l.id,l.name,l.phone,l.zip,l.submitted_at,l.status,l.assigned_at,u.username AS buyer FROM leads l LEFT JOIN users u ON u.id=l.buyer_id ORDER BY l.id DESC').all()]); return json({buyers:buyers.results,leads:leads.results}); }
+  if (url.pathname === '/api/admin/buyers' && req.method === 'POST') { const b = await req.json() as {username?:string,password?:string}; const username=(b.username||'').trim(); if (!/^[\w.-]{3,64}$/.test(username) || typeof b.password !== 'string' || b.password.length < 12 || b.password.length > 128) return json({error:'Use a username of 3–64 characters and a password of 12–128 characters.'},400); try { await env.DB.prepare("INSERT INTO users(username,password,role) VALUES (?,?,'buyer')").bind(username,await passwordHash(b.password)).run(); } catch { return json({error:'Could not create account. The username may already exist.'},400); } return json({ok:true}); }
+  if (url.pathname === '/api/admin/buyer-status' && req.method === 'POST') { const b = await req.json() as {id?:number,active?:boolean}; if (!Number.isSafeInteger(b.id) || typeof b.active !== 'boolean') return json({error:'Invalid request.'},400); await env.DB.prepare("UPDATE users SET active=? WHERE id=? AND role='buyer'").bind(b.active?1:0,b.id).run(); return json({ok:true}); }
+  if (url.pathname === '/api/admin/allocate' && req.method === 'POST') { let count=0; for(let i=0;i<100;i++) { const r=await env.DB.prepare("UPDATE leads SET status='allocating' WHERE id=(SELECT id FROM leads WHERE status='pending' ORDER BY id LIMIT 1) AND EXISTS(SELECT 1 FROM users WHERE role='buyer' AND active=1)").run(); if(!r.meta.changes) break; count++; } return json({count}); }
+  return json({error:'Not found.'},404);
+ } catch { return json({error:'Request could not be completed. Please try again.'},500); }
+} };
+
+
