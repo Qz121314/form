@@ -27,7 +27,7 @@ export function PublicFunnel(props:Props){
   setShowConversion(!next.steps.length);
  }
  function back(){
-  if(showConversion){setShowConversion(false);return;}
+  if(showConversion){setShowConversion(false);if(!history.length)setServiceId('');return;}
   if(history.length>1){setHistory(history.slice(0,-1));return;}
   setServiceId('');setHistory([]);setShowConversion(false);
  }
