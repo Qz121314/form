@@ -24,7 +24,7 @@ export function PublicFunnel(props:Props){
  function openService(id:string){
   const option=props.config.entryOptions.find(item=>item.id===id&&item.visible);const next=props.config.funnels.find(item=>item.id===option?.funnelId);if(!option||!next)return;
   if(!next.steps.length&&option.terminal==='link'&&option.url){window.location.assign(option.url);return;}
-  setAnswers({});setConsent(false);setServiceId(option.id);
+  setAnswers({});setServiceId(option.id);
   setHistory(next.steps.length?[next.steps[0].id]:[]);
   setShowConversion(!next.steps.length);
  }
@@ -36,11 +36,11 @@ export function PublicFunnel(props:Props){
  function advance(){
   if(!step||!funnel||!canContinue)return;
   const next=nextStepId(funnel,step,answers[step.id]);
-  if(!next){if(!service||!terminal)return;const kind='terminal' in terminal?terminal.terminal:terminal.type;if(kind==='link'){if(terminal.url)window.location.assign(terminal.url);return;}if(props.consentRequired&&!consent)return;props.onSubmit({serviceId:service.id,funnelId:funnel.id,path,answers,consent});return;}
+  if(!next){if(!service||!terminal)return;const kind='terminal' in terminal?terminal.terminal:terminal.type;if(kind==='link'){if(terminal.url)window.location.assign(terminal.url);return;}props.onSubmit({serviceId:service.id,funnelId:funnel.id,path,answers,consent:false});return;}
   setHistory([...history,next]);
  }
- function answer(value:string){if(step){setAnswers({...answers,[step.id]:value});setConsent(false);}}
- function restart(){setServiceId('');setHistory([]);setAnswers({});setConsent(false);setShowConversion(false);props.onRetry();}
+ function answer(value:string){if(step){setAnswers({...answers,[step.id]:value});}}
+ function restart(){setServiceId('');setHistory([]);setAnswers({});setShowConversion(false);props.onRetry();}
  function fieldControl(current:FunnelStep){
   if(current.type==='choice')return <div className={current.options.some(option=>option.imageUrl)?'survey-options image-options':'survey-options'}>{current.options.map(option=><button type="button" className={answers[current.id]===option.id?'survey-option selected':'survey-option'} aria-pressed={answers[current.id]===option.id} key={option.id} onClick={()=>answer(option.id)}>{option.imageUrl&&<img src={option.imageUrl} alt="" loading="lazy"/>}<span>{option.label}</span><i aria-hidden="true">{answers[current.id]===option.id?'✓':'○'}</i></button>)}</div>;
   if(current.type==='content')return null;
@@ -63,9 +63,9 @@ export function PublicFunnel(props:Props){
     {step.imageUrl&&<div className="survey-step-image"><img src={step.imageUrl} alt=""/></div>}
     <div className="survey-question"><p className="survey-overline">{service?.label.toUpperCase()}</p><h1>{step.title}</h1>{step.description&&<p>{step.description}</p>}</div>
     {fieldControl(step)}
-    {isFinal&&terminal&&('terminal' in terminal?terminal.terminal:terminal.type)==='lead'&&props.disclosure&&(props.consentRequired?<label className="survey-consent"><input type="checkbox" checked={consent} onChange={event=>setConsent(event.target.checked)}/><span>{props.disclosure}</span></label>:<p className="survey-disclosure">{props.disclosure}</p>)}
+    {isFinal&&terminal&&('terminal' in terminal?terminal.terminal:terminal.type)==='lead'&&props.disclosure&&<p className="survey-disclosure">{props.disclosure}</p>}
     {props.message&&<p className="survey-error" role="alert">{props.message}</p>}
-    <div className="survey-actions">{isFinal&&terminal&&('terminal' in terminal?terminal.terminal:terminal.type)==='lead'&&props.privacyUrl&&<a href={props.privacyUrl}>Privacy</a>}<button type="button" className="survey-primary" disabled={props.busy||!canContinue||(isFinal&&terminal&&('terminal' in terminal?terminal.terminal:terminal.type)==='lead'&&props.consentRequired&&!consent)} onClick={advance}>{props.busy?'Sending…':isFinal&&terminal&&('terminal' in terminal?terminal.terminal:terminal.type)==='lead'?'Submit request':'Continue →'}</button></div>
+    <div className="survey-actions">{isFinal&&terminal&&('terminal' in terminal?terminal.terminal:terminal.type)==='lead'&&props.privacyUrl&&<a href={props.privacyUrl}>Privacy</a>}<button type="button" className="survey-primary" disabled={props.busy||!canContinue} onClick={advance}>{props.busy?'Sending…':isFinal&&terminal&&('terminal' in terminal?terminal.terminal:terminal.type)==='lead'?'Submit request':'Continue →'}</button></div>
    </>:<div className="survey-empty">This service is not ready yet.</div>}
   </section>
   <footer className="survey-footer">{props.brand}</footer>
