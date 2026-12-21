@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import type {EntryOption,Funnel,FunnelConfig,FunnelStep} from './funnel-model';
-import {nextStepId,routeProgress} from './funnel-model';
+import {branchTerminal,nextStepId,routeProgress} from './funnel-model';
 
 type SubmitData={serviceId:string;funnelId:string;path:string[];answers:Record<string,string>;consent:boolean};
 type Props={config:FunnelConfig;brand:string;privacyUrl:string;disclosure:string;consentRequired:boolean;submitLabel:string;success:boolean;busy:boolean;message:string;onSubmit:(data:SubmitData)=>void;onRetry:()=>void};
@@ -18,6 +18,8 @@ export function PublicFunnel(props:Props){
  const entry=!funnel;
  const path=history;
  const progress=entry?0.08:showConversion?1:funnel?Math.max(.08,routeProgress(funnel,history,answers)):0;
+ const terminal=step?branchTerminal(step,answers[step.id])||service:service;
+ const isFinal=!!step&&!!funnel&&!nextStepId(funnel,step,answers[step.id]);
  const canContinue=!step||step.type==='content'||!step.required||!!answers[step.id]?.trim();
 
  function openService(id:string){
@@ -35,7 +37,7 @@ export function PublicFunnel(props:Props){
  function advance(){
   if(!step||!funnel||!canContinue)return;
   const next=nextStepId(funnel,step,answers[step.id]);
-  if(!next){if(!service)return;if(service.terminal==='link'){if(service.url)window.location.assign(service.url);return;}if(props.consentRequired&&!consent)return;props.onSubmit({serviceId:service.id,funnelId:funnel.id,path,answers,consent});return;}
+  if(!next){if(!service||!terminal)return;const kind='terminal' in terminal?terminal.terminal:terminal.type;if(kind==='link'){if(terminal.url)window.location.assign(terminal.url);return;}if(props.consentRequired&&!consent)return;props.onSubmit({serviceId:service.id,funnelId:funnel.id,path,answers,consent});return;}
   setHistory([...history,next]);
  }
  function answer(value:string){if(step)setAnswers({...answers,[step.id]:value});}

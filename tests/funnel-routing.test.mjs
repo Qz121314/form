@@ -22,3 +22,7 @@ test('server accepts a branch ending at conversion',()=>{
  const q={id:'q1',type:'choice',title:'Choose',description:'',imageUrl:'',required:true,nextStepId:'',options:[{id:'a',label:'End',imageUrl:'',nextStepId:'__end__'},{id:'b',label:'Continue',imageUrl:'',nextStepId:''}]};const q2={id:'q2',type:'text',title:'Next',description:'',imageUrl:'',required:true,nextStepId:'',options:[]};
  assert.equal(sandbox.module.exports.validFunnelConfig({entryTitle:'Choose',entryDescription:'',entryImage:'',entryOptions:[option],funnels:[{id:'funnel',name:'Funnel',steps:[q,q2]}]}),true);
 });
+test('branch conversion is only applied to the selected ending answer',()=>{
+ const {branchTerminal}=context.exports;const target={type:'lead',formGroupId:'group-a',url:''};const step={type:'choice',options:[{id:'a',nextStepId:'__end__',terminal:target},{id:'b',nextStepId:'q2',terminal:target}]};
+ assert.equal(branchTerminal(step,'a'),target);assert.equal(branchTerminal(step,'b'),undefined);assert.equal(branchTerminal(step,'missing'),undefined);
+});

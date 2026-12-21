@@ -1,6 +1,7 @@
 export type StepType = 'choice'|'text'|'tel'|'email'|'zip'|'textarea'|'date'|'time'|'content';
 export type FunnelTerminal = 'lead'|'link';
-export type FunnelOption = {id:string;label:string;imageUrl:string;nextStepId:string};
+export type BranchTerminal = {type:'lead'|'link';formGroupId:string;url:string};
+export type FunnelOption = {id:string;label:string;imageUrl:string;nextStepId:string;terminal?:BranchTerminal};
 export type FunnelStep = {id:string;type:StepType;title:string;description:string;imageUrl:string;required:boolean;nextStepId:string;options:FunnelOption[]};
 export type Funnel = {id:string;name:string;steps:FunnelStep[];enabled?:boolean;terminal?:FunnelTerminal;url?:string;conversionTitle?:string;conversionDescription?:string;conversionImage?:string;buttonLabel?:string};
 export type EntryOption = {id:string;label:string;imageUrl:string;funnelId:string;formGroupId:string;visible:boolean;terminal:FunnelTerminal;url:string;conversionTitle:string;conversionDescription:string;conversionImage:string;buttonLabel:string};
@@ -23,6 +24,12 @@ export function nextStepId(funnel:Funnel,step:FunnelStep,answer?:string):string|
  if(step.nextStepId)return step.nextStepId;
  const index=funnel.steps.findIndex(item=>item.id===step.id);
  return index>=0&&index+1<funnel.steps.length?funnel.steps[index+1].id:null;
+}
+
+export function branchTerminal(step:FunnelStep,answer?:string):BranchTerminal|undefined {
+ if(step.type!=='choice')return undefined;
+ const option=step.options.find(item=>item.id===answer);
+ return option?.nextStepId==='__end__'?option.terminal:undefined;
 }
 
 export function routeProgress(funnel:Funnel,history:string[],answers:Record<string,string>):number{
