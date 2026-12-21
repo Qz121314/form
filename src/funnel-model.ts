@@ -1,4 +1,4 @@
-export type StepType = 'choice'|'text'|'tel'|'email'|'zip'|'textarea'|'date'|'time'|'content';
+export type StepType = 'choice'|'name'|'text'|'tel'|'email'|'zip'|'textarea'|'date'|'time'|'content';
 export type FunnelTerminal = 'lead'|'link';
 export type BranchTerminal = {type:'lead'|'link';formGroupId:string;url:string};
 export type FunnelOption = {id:string;label:string;imageUrl:string;nextStepId:string;terminal?:BranchTerminal};
@@ -7,7 +7,7 @@ export type Funnel = {id:string;name:string;steps:FunnelStep[];enabled?:boolean;
 export type EntryOption = {id:string;label:string;imageUrl:string;funnelId:string;formGroupId:string;visible:boolean;terminal:FunnelTerminal;url:string;conversionTitle:string;conversionDescription:string;conversionImage:string;buttonLabel:string};
 export type FunnelConfig = {entryTitle:string;entryDescription:string;entryImage:string;entryOptions:EntryOption[];funnels:Funnel[]};
 
-export const stepTypeNames:Record<StepType,string>={choice:'选择题',text:'简短填空',tel:'电话号码',email:'电子邮箱',zip:'邮编',textarea:'详细填写',date:'日期',time:'时间',content:'介绍内容'};
+export const stepTypeNames:Record<StepType,string>={choice:'选择题',name:'姓名',text:'普通填空',tel:'电话号码',email:'电子邮箱',zip:'邮编',textarea:'详细填写',date:'日期',time:'时间',content:'介绍内容'};
 
 export function answerError(step:FunnelStep,raw:string):string {
  if(step.type==='content')return '';
@@ -63,7 +63,7 @@ export function findRouteIssue(funnel:Funnel):string|undefined {
  return funnel.steps[0]?visit(funnel.steps[0].id):undefined;
 }
 
-export function hasEmptyLeadPath(funnel:Funnel,service:EntryOption):boolean {
+export function hasEmptyLeadPath(funnel:Funnel,service:EntryOption,needsPhone=false):boolean {
  if(!funnel.steps.length)return service.terminal==='lead';
  const memo=new Map<string,boolean>();
  function visit(id:string,hasField:boolean,seen:Set<string>):boolean {
@@ -71,7 +71,7 @@ export function hasEmptyLeadPath(funnel:Funnel,service:EntryOption):boolean {
   const key=id+':'+hasField;if(memo.has(key))return memo.get(key)!;
   const step=funnel.steps.find(item=>item.id===id);if(!step)return false;
   const visited=new Set(seen);visited.add(id);
-  const containsField=hasField||(step.type!=='choice'&&step.type!=='content');
+  const containsField=hasField||(needsPhone?step.type==='tel':step.type!=='choice'&&step.type!=='content');
   const answers=step.type==='choice'?[...step.options.map(option=>option.id),...(!step.required?['']:[])]:[''];
   const result=answers.some(answer=>{
    const next=nextStepId(funnel,step,answer);
