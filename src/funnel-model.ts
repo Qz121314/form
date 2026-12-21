@@ -32,6 +32,23 @@ export function branchTerminal(step:FunnelStep,answer?:string):BranchTerminal|un
  return option?.nextStepId==='__end__'?option.terminal:undefined;
 }
 
+export function findRouteIssue(funnel:Funnel):string|undefined {
+ const state=new Map<string,number>();
+ function visit(id:string):string|undefined {
+  if(state.get(id)===1)return id;
+  if(state.get(id)===2)return undefined;
+  const index=funnel.steps.findIndex(item=>item.id===id);
+  if(index<0)return id;
+  state.set(id,1);
+  const step=funnel.steps[index],fallback=step.nextStepId||funnel.steps[index+1]?.id||'';
+  const targets=step.type==='choice'?step.options.map(option=>option.nextStepId||fallback):[fallback];
+  if(step.type==='choice'&&!step.required)targets.push(fallback);
+  for(const target of targets){if(target&&target!=='__end__'){if(state.get(target)===1)return id;const issue=visit(target);if(issue)return issue;}}
+  state.set(id,2);return undefined;
+ }
+ return funnel.steps[0]?visit(funnel.steps[0].id):undefined;
+}
+
 export function routeProgress(funnel:Funnel,history:string[],answers:Record<string,string>):number{
  const step= funnel.steps.find(item=>item.id===history.at(-1));
  if(!step)return 0;
