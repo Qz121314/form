@@ -9,6 +9,20 @@ export type FunnelConfig = {entryTitle:string;entryDescription:string;entryImage
 
 export const stepTypeNames:Record<StepType,string>={choice:'选择题',text:'简短填空',tel:'电话号码',email:'电子邮箱',zip:'邮编',textarea:'详细填写',date:'日期',time:'时间',content:'介绍内容'};
 
+export function answerError(step:FunnelStep,raw:string):string {
+ if(step.type==='content')return '';
+ const value=raw.trim();
+ if(!value)return step.required?'Please answer this question.':'';
+ if(value.length>2000)return 'Answer is too long.';
+ if(step.type==='choice'&&!step.options.some(option=>option.id===value))return 'Please choose one of the available options.';
+ if(step.type==='email'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))return 'Please enter a valid email address.';
+ if(step.type==='zip'&&!/^\d{5}(?:-\d{4})?$/.test(value))return 'Please enter a 5-digit ZIP code or ZIP+4.';
+ if(step.type==='tel'&&(!/^[+\d().\s-]+$/.test(value)||value.replace(/\D/g,'').length<6||value.replace(/\D/g,'').length>15))return 'Please enter a valid phone number.';
+ if(step.type==='date'){const date=new Date(value+'T00:00:00Z');if(!/^\d{4}-\d{2}-\d{2}$/.test(value)||!Number.isFinite(date.valueOf())||date.toISOString().slice(0,10)!==value)return 'Please enter a valid date.';}
+ if(step.type==='time'&&(!/^\d{2}:\d{2}$/.test(value)||Number(value.slice(0,2))>23||Number(value.slice(3))>59))return 'Please enter a valid time.';
+ return '';
+}
+
 export function newStep(type:StepType='text'):FunnelStep{return{id:crypto.randomUUID(),type,title:'',description:'',imageUrl:'',required:type!=='content',nextStepId:'',options:type==='choice'?[{id:crypto.randomUUID(),label:'',imageUrl:'',nextStepId:''},{id:crypto.randomUUID(),label:'',imageUrl:'',nextStepId:''}]:[]};}
 export function newFunnel():Funnel{return{id:crypto.randomUUID(),name:'',steps:[]};}
 
@@ -47,6 +61,26 @@ export function findRouteIssue(funnel:Funnel):string|undefined {
   state.set(id,2);return undefined;
  }
  return funnel.steps[0]?visit(funnel.steps[0].id):undefined;
+}
+
+export function hasEmptyLeadPath(funnel:Funnel,service:EntryOption):boolean {
+ if(!funnel.steps.length)return service.terminal==='lead';
+ const memo=new Map<string,boolean>();
+ function visit(id:string,hasField:boolean,seen:Set<string>):boolean {
+  if(seen.has(id))return false;
+  const key=id+':'+hasField;if(memo.has(key))return memo.get(key)!;
+  const step=funnel.steps.find(item=>item.id===id);if(!step)return false;
+  const visited=new Set(seen);visited.add(id);
+  const containsField=hasField||(step.type!=='choice'&&step.type!=='content');
+  const answers=step.type==='choice'?[...step.options.map(option=>option.id),...(!step.required?['']:[])]:[''];
+  const result=answers.some(answer=>{
+   const next=nextStepId(funnel,step,answer);
+   if(next)return visit(next,containsField,visited);
+   return (branchTerminal(step,answer)?.type||service.terminal)==='lead'&&!containsField;
+  });
+  memo.set(key,result);return result;
+ }
+ return visit(funnel.steps[0].id,false,new Set());
 }
 
 export function routeProgress(funnel:Funnel,history:string[],answers:Record<string,string>):number{

@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import type {EntryOption,Funnel,FunnelConfig,FunnelStep} from './funnel-model';
-import {branchTerminal,nextStepId,routeProgress} from './funnel-model';
+import {answerError,branchTerminal,nextStepId,routeProgress} from './funnel-model';
 
 type SubmitData={serviceId:string;funnelId:string;path:string[];answers:Record<string,string>;consent:boolean};
 type Props={config:FunnelConfig;brand:string;privacyUrl:string;disclosure:string;consentRequired:boolean;submitLabel:string;success:boolean;busy:boolean;message:string;onSubmit:(data:SubmitData)=>void;onRetry:()=>void};
@@ -9,6 +9,7 @@ export function PublicFunnel(props:Props){
  const [serviceId,setServiceId]=useState('');
  const [history,setHistory]=useState<string[]>([]);
  const [answers,setAnswers]=useState<Record<string,string>>({});
+ const [stepError,setStepError]=useState('');
  const [consent,setConsent]=useState(false);
  const [showConversion,setShowConversion]=useState(false);
  const service=props.config.entryOptions.find(item=>item.id===serviceId);
@@ -19,7 +20,6 @@ export function PublicFunnel(props:Props){
  const progress=entry?0.08:showConversion?1:funnel?Math.max(.08,routeProgress(funnel,history,answers)):0;
  const terminal=step?branchTerminal(step,answers[step.id])||service:service;
  const isFinal=!!step&&!!funnel&&!nextStepId(funnel,step,answers[step.id]);
- const canContinue=!step||step.type==='content'||!step.required||!!answers[step.id]?.trim();
 
  function openService(id:string){
   const option=props.config.entryOptions.find(item=>item.id===id&&item.visible);const next=props.config.funnels.find(item=>item.id===option?.funnelId);if(!option||!next)return;
@@ -29,18 +29,20 @@ export function PublicFunnel(props:Props){
   setShowConversion(!next.steps.length);
  }
  function back(){
+  setStepError('');
   if(showConversion){setShowConversion(false);if(!history.length)setServiceId('');return;}
   if(history.length>1){setHistory(history.slice(0,-1));return;}
   setServiceId('');setHistory([]);setShowConversion(false);
  }
  function advance(){
-  if(!step||!funnel||!canContinue)return;
+  if(!step||!funnel)return;
+  const error=answerError(step,answers[step.id]||'');if(error){setStepError(error);return;}setStepError('');
   const next=nextStepId(funnel,step,answers[step.id]);
   if(!next){if(!service||!terminal)return;const kind='terminal' in terminal?terminal.terminal:terminal.type;if(kind==='link'){if(terminal.url)window.location.assign(terminal.url);return;}props.onSubmit({serviceId:service.id,funnelId:funnel.id,path,answers,consent:false});return;}
   setHistory([...history,next]);
  }
- function answer(value:string){if(step){setAnswers({...answers,[step.id]:value});}}
- function restart(){setServiceId('');setHistory([]);setAnswers({});setShowConversion(false);props.onRetry();}
+ function answer(value:string){if(step){setAnswers({...answers,[step.id]:value});setStepError('');}}
+ function restart(){setServiceId('');setHistory([]);setAnswers({});setStepError('');setShowConversion(false);props.onRetry();}
  function fieldControl(current:FunnelStep){
   if(current.type==='choice')return <div className={current.options.some(option=>option.imageUrl)?'survey-options image-options':'survey-options'}>{current.options.map(option=><button type="button" className={answers[current.id]===option.id?'survey-option selected':'survey-option'} aria-pressed={answers[current.id]===option.id} key={option.id} onClick={()=>answer(option.id)}>{option.imageUrl&&<img src={option.imageUrl} alt="" loading="lazy"/>}<span>{option.label}</span><i aria-hidden="true">{answers[current.id]===option.id?'✓':'○'}</i></button>)}</div>;
   if(current.type==='content')return null;
@@ -64,8 +66,8 @@ export function PublicFunnel(props:Props){
     <div className="survey-question"><p className="survey-overline">{service?.label.toUpperCase()}</p><h1>{step.title}</h1>{step.description&&<p>{step.description}</p>}</div>
     {fieldControl(step)}
     {isFinal&&terminal&&('terminal' in terminal?terminal.terminal:terminal.type)==='lead'&&props.disclosure&&<p className="survey-disclosure">{props.disclosure}</p>}
-    {props.message&&<p className="survey-error" role="alert">{props.message}</p>}
-    <div className="survey-actions">{isFinal&&terminal&&('terminal' in terminal?terminal.terminal:terminal.type)==='lead'&&props.privacyUrl&&<a href={props.privacyUrl}>Privacy</a>}<button type="button" className="survey-primary" disabled={props.busy||!canContinue} onClick={advance}>{props.busy?'Sending…':isFinal&&terminal&&('terminal' in terminal?terminal.terminal:terminal.type)==='lead'?'Submit request':'Continue →'}</button></div>
+    {(stepError||props.message)&&<p className="survey-error" role="alert">{stepError||props.message}</p>}
+    <div className="survey-actions">{isFinal&&terminal&&('terminal' in terminal?terminal.terminal:terminal.type)==='lead'&&props.privacyUrl&&<a href={props.privacyUrl}>Privacy</a>}<button type="button" className="survey-primary" disabled={props.busy} onClick={advance}>{props.busy?'Sending…':isFinal&&terminal&&('terminal' in terminal?terminal.terminal:terminal.type)==='lead'?'Submit request':'Continue →'}</button></div>
    </>:<div className="survey-empty">This service is not ready yet.</div>}
   </section>
   <footer className="survey-footer">{props.brand}</footer>

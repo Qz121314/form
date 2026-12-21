@@ -39,3 +39,18 @@ test('route validation accepts ending a branch early',()=>{
  const funnel={steps:[{id:'a',type:'choice',required:true,nextStepId:'',options:[{nextStepId:'__end__'},{nextStepId:'b'}]},{id:'b',type:'text',nextStepId:'',options:[]}]};
  assert.equal(findRouteIssue(funnel),undefined);
 });
+test('question validation matches required and formatted fields',()=>{
+ const {answerError}=context.exports;const question=(type,required=true)=>({type,required,options:[]});
+ assert.ok(answerError(question('email'),'not-an-email'));assert.equal(answerError(question('email'),'a@example.com'),'');
+ assert.ok(answerError(question('zip'),'1234'));assert.equal(answerError(question('zip'),'12345-6789'),'');
+ assert.ok(answerError(question('tel'),'abc'));assert.equal(answerError(question('tel'),'(212) 555-0100'),'');
+ assert.ok(answerError(question('date'),'2026-02-30'));assert.equal(answerError(question('date'),'2026-02-28'),'');
+ assert.equal(answerError(question('zip',false),''),'');assert.ok(answerError(question('zip'),''));
+});
+test('warns when a lead path contains no fill-in fields but ignores link endings',()=>{
+ const {hasEmptyLeadPath}=context.exports;const choice={id:'q1',type:'choice',required:true,nextStepId:'',options:[{id:'lead',nextStepId:'__end__',terminal:{type:'lead'}},{id:'link',nextStepId:'__end__',terminal:{type:'link'}}]};
+ assert.equal(hasEmptyLeadPath({steps:[choice]},{terminal:'link'}),true);
+ const filled={id:'q2',type:'text',nextStepId:'',options:[]};choice.options[0].nextStepId='q2';choice.options[0].terminal=undefined;
+ assert.equal(hasEmptyLeadPath({steps:[choice,filled]},{terminal:'lead'}),false);
+ assert.equal(hasEmptyLeadPath({steps:[]},{terminal:'lead'}),true);
+});
