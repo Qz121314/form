@@ -24,8 +24,9 @@ function patchFunnel(value:FunnelConfig,id:string,patch:Partial<Funnel>):FunnelC
 function patchStep(funnel:Funnel,stepId:string,patch:Partial<FunnelStep>):Funnel{return{...funnel,steps:funnel.steps.map(step=>step.id===stepId?{...step,...patch}:step)}}
 
 export function FunnelDesigner(props:FunnelProps){
- const {value,onChange}=props;const [editingId,setEditingId]=useState('');const dialog=useRef<HTMLDialogElement>(null);const original=useRef<Funnel|null|undefined>(undefined);
+ const {value,onChange,initialFunnelId}=props;const [editingId,setEditingId]=useState('');const dialog=useRef<HTMLDialogElement>(null);const original=useRef<Funnel|null|undefined>(undefined);const autoOpened=useRef(false);
  useEffect(()=>{if(editingId&&!dialog.current?.open)dialog.current?.showModal();if(!editingId&&dialog.current?.open)dialog.current.close()},[editingId]);
+ useEffect(()=>{if(initialFunnelId&&!autoOpened.current){const item=value.funnels.find(funnel=>funnel.id===initialFunnelId);if(item){autoOpened.current=true;original.current=structuredClone(item);setEditingId(item.id)}}},[initialFunnelId,value.funnels]);
  function addFunnel(){const item=newFunnel();item.name='新问卷';original.current=null;onChange({...value,funnels:[...value.funnels,item]});setEditingId(item.id)}
  function removeFunnel(id:string){const item=value.funnels.find(funnel=>funnel.id===id);if(!item||value.entryOptions.some(entry=>entry.funnelId===id))return;if(window.confirm(`确定删除问卷“${item.name||'未命名问卷'}”？`))onChange({...value,funnels:value.funnels.filter(funnel=>funnel.id!==id)})}
  const close=()=>{if(original.current===null)onChange({...value,funnels:value.funnels.filter(item=>item.id!==editingId)});else if(original.current)onChange(patchFunnel(value,original.current.id,original.current));original.current=undefined;setEditingId('')};
