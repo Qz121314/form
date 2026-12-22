@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 
 type Buyer={id:number;username:string;active:number};
 type FormGroup={id:string;name:string;active:boolean;last_buyer_id:number;last_position:number;pending_count:number;members:{group_id:string;buyer_id:number;position:number;username:string;active:number}[]};
@@ -11,10 +11,13 @@ export function CustomerServiceAdmin({buyers,groups,leadCount,assignedCount,pend
  const [memberSelection,setMemberSelection]=useState<Record<string,string>>({});const [newMemberGroup,setNewMemberGroup]=useState<string|null>(null);const [newMemberName,setNewMemberName]=useState('');const [newMemberPassword,setNewMemberPassword]=useState('');
  const [username,setUsername]=useState('');
  const [password,setPassword]=useState('');
+ const [createOpen,setCreateOpen]=useState(false);const createDialog=useRef<HTMLDialogElement>(null);
  const [editId,setEditId]=useState<number|null>(null);
  const [editName,setEditName]=useState('');
  const [editPassword,setEditPassword]=useState('');
  const hasReceiver=groups.some(group=>group.pending_count>0&&group.active&&group.members.some(member=>member.active));
+ useEffect(()=>{if(createOpen&&!createDialog.current?.open)createDialog.current?.showModal();if(!createOpen&&createDialog.current?.open)createDialog.current.close()},[createOpen]);
+ function closeCreate(force=false){if(busy&&!force)return;setCreateOpen(false);setUsername('');setPassword('');}
  return <>
   <div className="stats"><div><strong>{leadCount}</strong><span>线索总数</span></div><div><strong>{assignedCount}</strong><span>已分配</span></div><div><strong>{pending}</strong><span>待分配</span></div></div>
   <section className="panel workspace-panel service-admin-panel">
@@ -31,8 +34,8 @@ export function CustomerServiceAdmin({buyers,groups,leadCount,assignedCount,pend
    </article>})}</div>
   </section>
   <section className="panel workspace-panel service-account-panel">
-   <div className="panel-heading"><div><h2>客服表单账号</h2></div></div>
-   <form className="buyer-form" autoComplete="off" onSubmit={event=>{event.preventDefault();void run(async()=>{await api('/admin/buyers',{username,password});setUsername('');setPassword('');await refresh();onMessage('客服表单账号已创建。')})}}><label>用户名<input name="new-buyer-username" autoComplete="off" required minLength={3} maxLength={64} value={username} onChange={event=>setUsername(event.target.value)}/></label><label>初始密码（至少 6 位）<input name="new-buyer-password" autoComplete="new-password" required minLength={6} maxLength={128} type="password" value={password} onChange={event=>setPassword(event.target.value)}/></label><button disabled={busy}>创建客服账号</button></form>
+   <div className="panel-heading"><div><h2>客服表单账号</h2></div><button type="button" onClick={()=>setCreateOpen(true)}>＋ 新建账号</button></div>
+   <dialog ref={createDialog} className="buyer-create-dialog" onCancel={event=>{event.preventDefault();closeCreate()}}><div className="buyer-create-heading"><h3>新建客服账号</h3><button type="button" className="text-button" aria-label="关闭" disabled={busy} onClick={()=>closeCreate()}>✕</button></div><form className="buyer-create-form" autoComplete="off" onSubmit={event=>{event.preventDefault();void run(async()=>{await api('/admin/buyers',{username,password});closeCreate(true);await refresh();onMessage('客服表单账号已创建。')})}}><label>用户名<input name="new-buyer-username" autoComplete="off" autoFocus required minLength={3} maxLength={64} value={username} onChange={event=>setUsername(event.target.value)}/></label><label>初始密码<input name="new-buyer-password" autoComplete="new-password" required minLength={6} maxLength={128} type="password" value={password} onChange={event=>setPassword(event.target.value)}/></label><div className="buyer-create-actions"><button type="button" className="secondary" disabled={busy} onClick={()=>closeCreate()}>取消</button><button disabled={busy}>{busy?'创建中…':'创建账号'}</button></div></form></dialog>
    <div className="buyer-list">{!buyers.length&&<p className="empty-hint">还没有客服账号。</p>}{buyers.map(buyer=>{const memberships=groups.filter(group=>group.members.some(member=>member.buyer_id===buyer.id)).map(group=>group.name);return <div className="buyer-item" key={buyer.id}><div className="row"><span>{buyer.username} <small>{buyer.active?'已启用':'已暂停'} · {memberships.length?memberships.join('、'):'未分组'}</small></span><div className="buyer-actions"><button className="text-button" disabled={busy} onClick={()=>{setEditId(buyer.id);setEditName(buyer.username);setEditPassword('')}}>编辑</button><button className="text-button" disabled={busy} onClick={()=>void run(async()=>{await api('/admin/buyer-status',{id:buyer.id,active:!buyer.active});await refresh();onMessage(buyer.active?'账号已暂停。':'账号已启用。')})}>{buyer.active?'暂停':'启用'}</button><button className="text-button danger" disabled={busy} onClick={()=>{if(window.confirm('确定删除该客服账号？该账号会从轮流分配中停用，历史线索会保留。'))void run(async()=>{await api('/admin/buyer-delete',{id:buyer.id});await refresh();onMessage('客服账号已删除，历史线索已保留。')})}}>删除</button></div></div>{editId===buyer.id&&<form className="edit-buyer" autoComplete="off" onSubmit={event=>{event.preventDefault();void run(async()=>{await api('/admin/buyer-update',{id:buyer.id,username:editName,...(editPassword?{password:editPassword}:{})});setEditId(null);setEditPassword('');await refresh();onMessage('客服账号已更新。')})}}><label>用户名<input required minLength={3} maxLength={64} autoComplete="off" value={editName} onChange={event=>setEditName(event.target.value)}/></label><label>重置密码（不修改请留空）<input type="password" minLength={6} maxLength={128} autoComplete="new-password" value={editPassword} onChange={event=>setEditPassword(event.target.value)}/></label><div className="buyer-actions"><button disabled={busy}>保存</button><button className="secondary" type="button" onClick={()=>setEditId(null)}>取消</button></div></form>}</div>})}</div>
   </section>
  </>;
